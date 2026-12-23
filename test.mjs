@@ -102,7 +102,15 @@ test("reads the clearance level from the posting's words", () => {
   assert.equal(c("No security clearance is required for this effort."), "");
   assert.equal(c("Access to classified information will not be required."), "");
   assert.equal(c("U.S. Secret Service needs janitorial services. Protect trade secrets."), "");
-  assert.equal(c("Unclassified work only. Customs clearance and vegetation clearance of 10 feet."), "");
+  assert.equal(c("Unclassified work only. Customs clearance and vegetation clearance of 10 feet."), "");  // A "not required" phrase sets aside only itself, not the requirement that follows.
+  assert.equal(c("Contractors will not be required to have a security clearance, but must have a Secret clearance to enter."), "s");
+  assert.equal(c("Offerors that do not hold a Top Secret facility clearance will be ineligible."), "ts");
+  assert.equal(c("No work will begin until personnel obtain a Top Secret clearance."), "ts");
+  assert.equal(c("Secret clearance not required."), "");
+  assert.equal(c("Clearance Required: None"), "");
+  assert.equal(c("Top Secret clearance: N/A"), "");
+  assert.equal(c("Clearance Level: TS"), "ts");
+  assert.equal(c("TS-SCI required"), "sci");
 });
 test("finds a clearance even near the end of a long description", () => {
   const [r] = read([{ NoticeId: "a", Description: "Network support. ".repeat(400) + "All staff need a Secret clearance." }]);
@@ -110,7 +118,7 @@ test("finds a clearance even near the end of a long description", () => {
   assert.equal(S.split(r, { summary: "x", skills: ["y"], musts: ["TS/SCI clearance"] }).line.clr, "sci");
 });
 test("clearance filter: what someone holding a level can do", () => {
-  assert.ok(S.clearedFor("", "s")); assert.ok(S.clearedFor("s", "ts")); assert.ok(!S.clearedFor("ts", "s")); assert.ok(!S.clearedFor("u", "sci"));
+  assert.ok(S.clearedFor("", "s")); assert.ok(S.clearedFor("s", "ts")); assert.ok(!S.clearedFor("ts", "s")); assert.ok(!S.clearedFor("u", "ts")); assert.ok(S.clearedFor("u", "sci"));
 });
 test("bid reports add up", () => {
   const row = (dept, clr = "") => ({ id: "x", title: "T", dept, sub: "", psc: "S201", naics: "", aside: "", clr });

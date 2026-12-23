@@ -139,7 +139,7 @@ form.search .btn{flex:none;padding-inline:clamp(16px,3vw,30px)}
 .subnav{display:flex;gap:6px;margin-bottom:14px}.subnav a{min-height:44px;display:inline-flex;align-items:center;padding:6px 18px;border-radius:99px;border:2px solid var(--line);color:var(--ink);text-decoration:none;font-weight:650}.subnav a[aria-current]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 /* Reports */
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}.tiles div{background:var(--soft);border-radius:16px;padding:16px 18px}.tiles b{display:block;font-size:clamp(1.6rem,4vw,2.4rem);font-weight:850;line-height:1.1;letter-spacing:-.02em}.tiles span{display:block;color:var(--dim);font-size:.9375rem;margin-top:4px}
-@media(max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tiles b{overflow-wrap:anywhere}.swipe{display:none}@media(max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.swipe{display:block;margin-top:4px}}@media(max-width:400px){.tiles{gap:8px}.tiles div{padding:12px}.tiles b{font-size:1.45rem}}
 .stand div{padding:8px 0;display:grid;gap:6px}.stand div>span{display:flex;justify-content:space-between;gap:16px;font-weight:650}
 .scroll{overflow-x:auto;margin-top:10px}table{border-collapse:collapse;width:100%;font-size:1rem}th,td{text-align:right;padding:9px 10px;border-top:1px solid var(--line);white-space:nowrap}th[scope=row],thead th:first-child{text-align:left;white-space:normal;min-width:10em}thead th{border-top:0;color:var(--dim);font-weight:650;font-size:.9375rem}tbody th{font-weight:650}
 </style>

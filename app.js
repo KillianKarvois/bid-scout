@@ -46,8 +46,23 @@ const texts = (v, n, len) => (Array.isArray(v) ? v.filter((x) => typeof x === "s
 const cleanMe = (m) => ({ skills: texts(m?.skills, 60, 60), statuses: texts(m?.statuses, 12, 12).filter((s) => Object.hasOwn(S.ASIDES, s)), state: typeof m?.state === "string" && Object.hasOwn(F.STATES, m.state) ? m.state : "" });
 const STAGES = S.STAGES;
 const KEEP = ["id", "title", "dept", "sub", "office", "posted", "type", "aside", "due", "naics", "psc", "city", "state", "blurb", "skills", "ai", "n", "aw", "sol", "clr"];
-// A price typed as "$12,500" or "12500.00". Anything else counts as no price.
-const money = (v) => { const n = typeof v === "number" ? v : parseFloat(String(v ?? "").replace(/[$,\s]/g, "")); return Number.isFinite(n) && n > 0 && n < 1e12 ? Math.round(n * 100) / 100 : 0; };
+// A price typed as "$12,500", "12500.00", "12k" or "1.5M". Returns null for anything else, such as "-5" or "about 20000".
+function priceOf(v) {
+  if (typeof v === "number") return Number.isFinite(v) && v >= 0 && v < 1e12 ? Math.round(v * 100) / 100 : null;
+  const m = String(v ?? "").trim().replace(/^\$\s*/, "").replace(/,(?=\d{3}\b)/g, "").match(/^(\d+(?:\.\d+)?|\.\d+)\s*([km]|thousand|million)?$/i);
+  if (!String(v ?? "").trim()) return 0;
+  if (!m) return null;
+  const n = +m[1] * ({ k: 1e3, thousand: 1e3, m: 1e6, million: 1e6 }[(m[2] || "").toLowerCase()] || 1);
+  return n < 1e12 ? Math.round(n * 100) / 100 : null;
+}
+const money = (v) => priceOf(v) || 0;
+// The copy of a saved posting that was changed last.
+const lastChange = (x) => x.history.at(-1)?.at || x.at || "";
+function mergeSaved(a, b) {
+  const [newer, older] = lastChange(b) > lastChange(a) ? [b, a] : [a, b];
+  const history = [...new Map([...older.history, ...newer.history].map((x) => [x.s + x.at, x])).values()].sort((x, y) => (x.at < y.at ? -1 : 1)).slice(-50);
+  return { ...newer, note: bothNotes(a.note, b.note), value: newer.value || older.value, at: [a.at, b.at].filter(Boolean).sort()[0] || "", history };
+}
 const steps = (h) => (Array.isArray(h) ? h.filter((x) => STAGES.includes(x?.s) && typeof x.at === "string" && x.at.length < 40).map((x) => ({ s: x.s, at: x.at })).slice(-50) : []);
 function cleanSaved(s) {
   if (!s || typeof s !== "object" || typeof s.row?.id !== "string" || typeof s.row.title !== "string") return null;
@@ -230,7 +245,7 @@ function drawFind() {
   const forBid = base.filter((r) => passes(r, f, "bid"));
   const bidOpts = `<optgroup label="Jobs I can bid on as a…">${["open", ...STATUSES].map((g) => opt("bid", "as-" + g, g === "open" ? "Business of any type" : group(g) + (g === "small" ? "" : " business"), forBid.filter((r) => r.stage !== "info" && canAs(r, g === "open" ? [] : [g])).length)).join("")}</optgroup><optgroup label="Reserved only for…">${[...tally("bid", (r) => (r.asideG === "open" ? "" : r.asideG))].sort((a, b) => b[1] - a[1]).map(([g, c]) => opt("bid", "only-" + g, group(g), c)).join("")}</optgroup>`;
   const forClr = base.filter((r) => passes(r, f, "clr")), nClr = (v) => forClr.filter((r) => passes(r, { ...blank, clr: v })).length;
-  const clrOpts = `<optgroup label="The posting asks for…">${[["none", "No clearance mentioned"], ["s", "Secret"], ["ts", "Top Secret"], ["sci", "TS/SCI"], ["u", "A clearance, level not stated"]].map(([v, n]) => opt("clr", "need-" + v, n, nClr("need-" + v))).join("")}</optgroup><optgroup label="Work I can do, holding…">${[["s", "Secret"], ["ts", "Top Secret"], ["sci", "TS/SCI"]].map(([v, n]) => opt("clr", "upto-" + v, n, nClr("upto-" + v))).join("")}</optgroup>`;
+  const clrOpts = `<optgroup label="The posting mentions…">${[["none", "No clearance"], ["s", "Secret"], ["ts", "Top Secret"], ["sci", "TS/SCI"], ["u", "A clearance, but not its level"]].map(([v, n]) => opt("clr", "need-" + v, n, nClr("need-" + v))).join("")}</optgroup><optgroup label="Work I can do, holding…">${[["s", "Secret"], ["ts", "Top Secret"], ["sci", "TS/SCI"]].map(([v, n]) => opt("clr", "upto-" + v, n, nClr("upto-" + v))).join("")}</optgroup>`;
   const focus = document.activeElement?.id;
   const menus = [sel("kind", "Kind of work", "Any kind", opts("kind", tally("kind", (r) => r.kinds), (v) => shortKind[v] || v)),
     sel("who", "Who's buying", "Any agency", whoOpts),
@@ -382,10 +397,7 @@ function takeIn(text) {
   const list = (Array.isArray(j?.saved) ? j.saved : []).map(cleanSaved).filter(Boolean), them = cleanMe(j?.me);
   if (!j || j.app !== "bidscout") return toast("That isn't a Bid Scout backup. Copy it again from your other device.");
   let n = 0;
-  for (const s of list) {
-    const old = saved.get(s.row.id), both = old && [...new Map([...old.history, ...s.history].map((x) => [x.s + x.at, x])).values()].sort((a, b) => (a.at < b.at ? -1 : 1)).slice(-50);
-    if (storeSaved(s.row.id, old ? { ...old, note: bothNotes(old.note, s.note), value: old.value || s.value, history: both } : s)) n += old ? 0 : 1;
-  }
+  for (const s of list) { const old = saved.get(s.row.id); if (storeSaved(s.row.id, old ? { ...mergeSaved(old, s), row: old.row } : s)) n += old ? 0 : 1; }
   changeMe((m) => ({ skills: [...m.skills, ...them.skills.filter((s) => !m.skills.some((x) => F.norm(x) === F.norm(s)))], statuses: [...new Set([...m.statuses, ...them.statuses])], state: m.state || them.state }));
   draw(); toast("Added " + count(n, "posting") + " and your skills"); $("p-" + view())?.querySelector("h1")?.focus({ preventScroll: true });
 }
@@ -418,10 +430,10 @@ function drawSaved() {
 // ---------- Reports ----------
 function drawReports() {
   badge(); flush();
-  const all = [...saved.values()], x = S.report(all, (r) => r.dept || "Agency not listed");
+  const all = [...saved.values()], x = S.report(all, (r) => r.sub || r.dept || "Agency not listed");
   const pct = (v) => (v === null ? "None yet" : Math.round(v * 100) + "%");
   const kindName = (k) => shortKind[k] || "Other work";
-  const table = (title, list, name, note = "") => list.length ? `<h2 class="sub">${title}</h2>${note}<div class="scroll"><table><thead><tr><th scope="col">${title.replace(/^By /, "").replace(/^\w/, (c) => c.toUpperCase())}</th><th scope="col">Tracked</th><th scope="col">Sent</th><th scope="col">Won</th><th scope="col">Win rate</th><th scope="col">Won value</th></tr></thead><tbody>${list.map((a) => `<tr><th scope="row">${esc(name(a.name))}</th><td>${a.tracked}</td><td>${a.sent}</td><td>${a.won}</td><td>${pct(a.rate)}</td><td>${a.wonValue ? usd(a.wonValue) : "–"}</td></tr>`).join("")}</tbody></table></div>` : "";
+  const table = (title, list, name, note = "") => list.length ? `<h2 class="sub">${title}</h2>${note}<p class="small dim swipe">Slide the table sideways to see every column.</p><div class="scroll"><table><thead><tr><th scope="col">${title.replace(/^By /, "").replace(/^\w/, (c) => c.toUpperCase())}</th><th scope="col">Tracked</th><th scope="col">Sent</th><th scope="col">Won</th><th scope="col">Win rate</th><th scope="col">Won value</th></tr></thead><tbody>${list.map((a) => `<tr><th scope="row">${esc(name(a.name))}</th><td>${a.tracked}</td><td>${a.sent}</td><td>${a.won}</td><td>${pct(a.rate)}</td><td>${a.wonValue ? usd(a.wonValue) : "–"}</td></tr>`).join("")}</tbody></table></div>` : "";
   const most = Math.max(1, ...x.stages.map((y) => y.count));
   const monthName = (m) => new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
   $("p-reports").innerHTML = `<div class="wrap section">${subnav("reports")}<h1 tabindex="-1">Your bid reports</h1>` + (!all.length ?
@@ -458,9 +470,11 @@ function refreshSaves(id) {
   badge(); if (openJob === id && !saved.has(id)) document.querySelector("[data-notebox]")?.remove();
   for (const b of document.querySelectorAll("[data-save]")) if (b.dataset.save === id) { const on = saved.has(id); b.setAttribute("aria-pressed", on); b.textContent = b.dataset.words.split("|")[on ? 1 : 0]; b.setAttribute("aria-label", b.getAttribute("aria-label").replace(/^(Remove from saved|Save): /, on ? "Remove from saved: " : "Save: ")); }
 }
+// A bid with progress, a price or notes is worth a second thought before it goes.
+const keepIt = (s) => (s.stage !== STAGES[0] || s.value || s.note) && !confirm("Remove this bid? Its status, price and notes leave your reports too.");
 function toggleSave(id) {
   const old = saved.get(id);
-  if (old) removeSaved(id);
+  if (old) { if (!keepIt(old)) removeSaved(id); }
   else {
     const r = byId.get(id); if (!r) return;
     const at = new Date().toISOString();
@@ -475,7 +489,7 @@ function removeSaved(id, back) {
 // Typing in a note. If another tab changed the same note meanwhile, both pieces of writing are kept.
 let noteT, pending = null;
 const base0 = new Map();        // the note as it was before this box was typed in
-const flush = () => {
+const flush = (e2) => {
   clearTimeout(noteT); if (!pending) return;
   const { id, field, value } = pending; pending = null;
   const now = (db ? saved : readSaved()).get(id); if (!now) return;
@@ -486,7 +500,11 @@ const flush = () => {
     base0.set(id, next);
     const box = $("nt-" + id); if (box && box.value !== next) { box.value = next; grow(box); }
   }
-  if (field === "value") next = money(value);
+  if (field === "value") {
+    const p = priceOf(value);
+    if (p === null) { if (e2 !== "typing") toast("Couldn't read that price. Type a number, such as 25000 or 25k."); return; }
+    next = p;
+  }
   const change = { [field]: next };
   if (field === "stage" && next !== now.stage) {
     change.history = [...(now.history || []), { s: next, at: new Date().toISOString() }].slice(-50);
@@ -726,7 +744,8 @@ document.addEventListener("click", (e) => {
   else if (d.drop) { const old = me.skills; changeMe((m) => ({ skills: m.skills.filter((s) => s !== d.drop) })); drawSkills(); $("newskill").focus(); toast("Removed “" + d.drop + "”", () => { changeMe({ skills: old }); drawSkills(); }, () => $("newskill")); }
   else if ("tab" in d) { savedView = d.tab; drawSaved(); $("p-saved").querySelector(`[data-tab="${CSS.escape(d.tab)}"]`)?.focus(); }
   else if ("remove" in d) {
-    flush(); const row = b.closest("[data-track]"), near = (row.nextElementSibling || row.previousElementSibling)?.dataset.track;
+    flush(); if (keepIt(saved.get(b.closest("[data-track]").dataset.track) || { stage: STAGES[0] })) return;
+    const row = b.closest("[data-track]"), near = (row.nextElementSibling || row.previousElementSibling)?.dataset.track;
     const back = () => $("p-saved").querySelector(`[data-track="${CSS.escape(near || "")}"] [data-remove]`) || $("p-saved").querySelector("h1");
     removeSaved(row.dataset.track, back); drawSaved(); (e.detail === 0 && $("undo") ? $("undo") : back()).focus({ preventScroll: true });
   }
@@ -740,7 +759,7 @@ document.addEventListener("click", (e) => {
   }
   else if (d.swap) {
     flush(); const id = b.closest("[data-track]").dataset.track, s = saved.get(id), r = byId.get(d.swap), had = saved.get(d.swap);
-    if (s && r && storeSaved(d.swap, { ...(had || s), note: bothNotes(had?.note || "", s.note), row: Object.fromEntries(KEEP.map((k) => [k, r[k]])) })) {
+    if (s && r && storeSaved(d.swap, { ...(had ? mergeSaved(had, s) : s), row: Object.fromEntries(KEEP.map((k) => [k, r[k]])) })) {
       storeSaved(id, null); drawSaved();
       const to = () => $("p-saved").querySelector(`[data-track="${CSS.escape(d.swap)}"] h2 a`) || $("p-saved").querySelector("h1");
       toast("Switched to the new version. Your notes came with it.", () => { storeSaved(id, s); storeSaved(d.swap, had || null); drawSaved(); }, to); to().focus({ preventScroll: true });
@@ -756,7 +775,7 @@ function track(e) {
   if (field === "note") { grow(e.target); if (!base0.has(id)) base0.set(id, saved.get(id).note); }
   if (pending && (pending.id !== id || pending.field !== field)) flush();
   pending = { id, field, value: e.target.value }; clearTimeout(noteT);
-  if (e.type === "change") flush(); else noteT = setTimeout(flush, 400);
+  if (e.type === "change") flush(); else noteT = setTimeout(() => flush(field === "value" ? "typing" : ""), 400);
 }
 $("p-saved").addEventListener("input", track); $("p-saved").addEventListener("change", track);
 $("narrow").addEventListener("click", () => { const on = $("filters").classList.toggle("show"); $("narrow").setAttribute("aria-expanded", on); drawFind(); });

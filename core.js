@@ -218,36 +218,46 @@
   const CLEARANCE = { "": "No clearance mentioned", u: "Clearance, level not stated", s: "Secret", ts: "Top Secret", sci: "TS/SCI" };
   const CLR_ORDER = ["", "u", "s", "ts", "sci"];
   const higher = (a, b) => (CLR_ORDER.indexOf(b) > CLR_ORDER.indexOf(a) ? b : a || "");
-  const ABOUT = String.raw`(?:security clearances?|clearances?|\bclassified|DD[\s-]*(?:Form\s*)?254|\bFCL\b|\bPCL\b|cleared|access authorization)`;
-  // "No security clearance is required" and "access to classified information is not needed" don't count.
-  const NOT_BEFORE = new RegExp(String.raw`\b(?:no|not|without|none|never|neither|nor|non)\b[^.;:!?]{0,60}?` + ABOUT + String.raw`[^.;:!?]*`, "gi");
-  const NOT_AFTER = new RegExp(ABOUT + String.raw`[^.;:!?]{0,50}?\b(?:is|are|will be|shall be|will|shall)\s+not\b[^.;:!?]*`, "gi");
+  // Only phrases that say no clearance is needed are set aside: "No security clearance is required",
+  // "will not have access to classified information", "Clearance: N/A". The rest of the sentence still counts,
+  // so "not required to have a clearance, but must hold a Secret clearance" reads as Secret.
+  const LEVEL = String.raw`(?:(?:top[\s-]*)?secret|TS(?:\s*\/\s*SCI)?|[QL])?\s*(?:security\s+)?(?:facility\s+|personnel\s+)?`;
+  const THING = String.raw`(?:` + LEVEL + String.raw`clearances?|classified(?:\s+(?:information|material|work|data|documents?|systems?|areas?|access))?|DD[\s-]*(?:Form\s*)?254|FCL)`;
+  const NOT_NEEDED = [
+    new RegExp(String.raw`\b(?:no|without any|not any)\s+` + THING + String.raw`\s*(?:is|are|will be|shall be)?\s*(?:required|needed|necessary|involved)\b`, "gi"),
+    new RegExp(String.raw`\b(?:does|do|will|shall|is|are|would)\s+not\s+(?:require|need|involve|have access to|be granted access to|be required to (?:have|hold|obtain|possess)|need to (?:have|hold|obtain|possess))\s+(?:a|an|any)?\s*` + THING, "gi"),
+    new RegExp(THING + String.raw`\s*(?:is|are|will be|shall be|will|shall)?\s*(?:not\s+(?:be\s+)?(?:required|needed|necessary|applicable)|N\/A)(?![\w/])`, "gi"),
+    new RegExp(String.raw`\b` + LEVEL + String.raw`clearances?(?:\s+(?:required|level|requirements?))?\s*:\s*(?:none|no|n\/a|not required|not applicable)(?![\w/])`, "gi"),
+    /\bnon[\s-]?classified\b/gi,
+  ];
   const NEAR = /clearan|\bclassif|\bcleared|DD[\s-]*(?:Form\s*)?254|\bFCL\b|\bPCL\b|facility|personnel|\blevel\b|eligib|\baccess\b|security|investigation|\binterim\b|\bactive\b/i;
   function clearance(text) {
-    const t = (" " + String(text || "").replace(/\s+/g, " ") + " ").replace(NOT_BEFORE, " ").replace(NOT_AFTER, " ");
-    if (/\bTS\s*\/\s*SCI\b|\bTop[\s-]*Secret\s*\/\s*S\.?C\.?I\b|\bTop[\s-]*Secret\b[^.;]{0,25}?\b(?:with|w\/|and|plus|\+)\s*(?:SCI|sensitive compartmented)|\bSCI\s+(?:eligib|access|clearance|indoctrinat|billet)|sensitive compartmented information/i.test(t)) return "sci";
-    if (/\btop[\s-]*secret\b|\bTS\s+(?:security\s+)?(?:clearance|facility|level|FCL|PCL)\b|\bTS[\s-]+cleared\b|\bQ[\s-]+(?:clearance|cleared|access authorization)\b/i.test(t)) return "ts";
+    const t = NOT_NEEDED.reduce((x, re) => x.replace(re, " "), " " + String(text || "").replace(/\s+/g, " ") + " ");
+    if (/\bTS\s*[\/-]\s*SCI\b|\bTop[\s-]*Secret\s*\/\s*S\.?C\.?I\b|\bTop[\s-]*Secret\b[^.;]{0,25}?\b(?:with|w\/|and|plus|\+)\s*(?:SCI|sensitive compartmented)|\bSCI\s+(?:eligib|access|clearance|indoctrinat|billet)|sensitive compartmented information/i.test(t)) return "sci";
+    if (/\btop[\s-]*secret\b|\bTS\s+(?:security\s+)?(?:clearance|facility|level|FCL|PCL)\b|\bTS[\s-]+cleared\b|\bQ[\s-]+(?:clearance|cleared|access authorization)\b|\bclearance(?:\s+(?:level|required))?\s*:\s*TS\b(?!\s*\/)|\b(?:active|current|final|interim)\s+TS\b(?!\s*\/)/i.test(t)) return "ts";
     for (const m of t.matchAll(/\bsecret\b(?!\s+service)/gi)) {
       if (/trade\s+$/i.test(t.slice(Math.max(0, m.index - 8), m.index))) continue;
       if (NEAR.test(t.slice(Math.max(0, m.index - 90), m.index + 90))) return "s";
     }
-    if (/\bL[\s-]+(?:clearance|access authorization)\b/.test(t)) return "s";
+    if (/\bL[\s-]+(?:clearance|access authorization)\b|\bSECRET\s*\/\/\s*[A-Z]/.test(t)) return "s";
     if (/security clearance|facility (?:security )?clearance|personnel (?:security )?clearance|\bFCL\b|DD[\s-]*(?:Form\s*)?254|\bcleared (?:personnel|staff|employees|individuals|workers|contractors?|facility)|\bclassified (?:information|material|work|contract|facilit|access|systems?|data|documents?|programs?)|clearance (?:level|is required|required|eligibility)/i.test(t)) return "u";
     return "";
   }
-  // Can someone holding this clearance do the work? Unknown levels are left out, to be safe.
-  const clearedFor = (clr, hold) => clr !== "u" && CLR_ORDER.indexOf(clr) <= CLR_ORDER.indexOf(hold);
+  // Can someone holding this clearance do the work? A level that isn't stated could be anything, so only TS/SCI covers it.
+  const clearedFor = (clr, hold) => hold === "sci" || (clr !== "u" && CLR_ORDER.indexOf(clr) <= CLR_ORDER.indexOf(hold));
 
   // ---------- Tracking bids ----------
   // Each visitor's saved postings live in their own browser. These turn them into numbers for the reports page.
   const STAGES = ["Thinking about it", "Writing a bid", "Sent", "Won", "Not this time", "Passed on it"];
   const OPEN_STAGES = ["Thinking about it", "Writing a bid", "Sent"], SENT = ["Sent", "Won", "Not this time"];
   // When a saved posting was sent, and when it was decided, from its history of stage changes.
+  // Dates are kept as UTC times and shown as the visitor's own calendar day.
+  const localDay = (iso) => { const d = new Date(iso); return iso && !isNaN(d) ? d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") : ""; };
   function dates(s) {
-    const h = Array.isArray(s.history) ? s.history : [], when = (list) => [...h].reverse().find((x) => list.includes(x.s))?.at || "";
+    const h = Array.isArray(s.history) ? s.history : [], when = (list) => localDay([...h].reverse().find((x) => list.includes(x.s))?.at || "");
     const decided = ["Won", "Not this time", "Passed on it"].includes(s.stage) ? when([s.stage]) : "";
-    const sent = SENT.includes(s.stage) ? when(["Sent"]) || decided || s.at || "" : "";
-    return { saved: s.at || h[0]?.at || "", sent, decided };
+    const sent = SENT.includes(s.stage) ? when(["Sent"]) || decided || localDay(s.at) : "";
+    return { saved: localDay(s.at || h[0]?.at || ""), sent, decided };
   }
   function report(entries, nameOf = (r) => r.dept || "Agency not listed") {
     const n = (list) => entries.filter((s) => list.includes(s.stage));
@@ -278,11 +288,11 @@
   // A spreadsheet of every tracked bid. A cell that starts like a formula is kept as plain text.
   function toCsv(entries) {
     const cell = (v) => { let x = String(v ?? ""); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return /[",\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
-    const head = ["Title", "Agency", "Office", "Posting number", "Kind of work", "Who can bid", "Clearance", "Place", "Due", "Status", "Your price", "Saved on", "Sent on", "Decided on", "Notes", "SAM.gov link"];
+    const head = ["Title", "Agency", "Part of agency", "Office", "Posting number", "Kind of work", "Who can bid", "Clearance", "Place", "Due", "Status", "Your price", "Saved on", "Sent on", "Decided on", "Notes", "SAM.gov link"];
     const kind = Object.fromEntries(KINDS.map((k) => [k[0], k[1]]));
     const lines = entries.map((s) => {
       const r = s.row, d = dates(s);
-      return [r.title, r.dept, r.sub, r.sol, kind[kindOf(r)] || "Other", ASIDES[asideOf(r)]?.[0] || "Certain businesses", CLEARANCE[r.clr || ""] || "", [r.city, r.state].filter(Boolean).join(", "), r.due, s.stage, +s.value ? (+s.value).toFixed(2) : "", d.saved.slice(0, 10), d.sent.slice(0, 10), d.decided.slice(0, 10), s.note, /^[0-9a-f]{32}$/i.test(r.id) ? "https://sam.gov/workspace/contract/opp/" + r.id + "/view" : ""].map(cell).join(",");
+      return [r.title, r.dept, r.sub, r.office, r.sol, kind[kindOf(r)] || "Other", ASIDES[asideOf(r)]?.[0] || "Certain businesses", CLEARANCE[r.clr || ""] || "", [r.city, r.state].filter(Boolean).join(", "), r.due, s.stage, +s.value ? (+s.value).toFixed(2) : "", d.saved, d.sent, d.decided, s.note, /^[0-9a-f]{32}$/i.test(r.id) ? "https://sam.gov/workspace/contract/opp/" + r.id + "/view" : ""].map(cell).join(",");
     });
     return "\ufeff" + [head.join(","), ...lines].join("\r\n") + "\r\n";
   }
@@ -454,5 +464,5 @@ If a description is thin, work from the title and codes, and use the tip to say 
     };
   }
 
-  root.Scout = { clearance, clearedFor, higher, CLEARANCE, CLR_ORDER, STAGES, OPEN_STAGES, dates, report, toCsv, collector, clean, plain, nice, niceTitle, gist, tag, kindsOf, canBid, statusesOf, pack, unpack, split, shardOf, short, dueTime, kindOf, KINDS, STAGE, ASIDES, asideOf, TYPICAL, LEVELS, ask, askMany, code, MANY, tidy, sameSkill, fitter, EMPTY, DAY };
+  root.Scout = { localDay, clearance, clearedFor, higher, CLEARANCE, CLR_ORDER, STAGES, OPEN_STAGES, dates, report, toCsv, collector, clean, plain, nice, niceTitle, gist, tag, kindsOf, canBid, statusesOf, pack, unpack, split, shardOf, short, dueTime, kindOf, KINDS, STAGE, ASIDES, asideOf, TYPICAL, LEVELS, ask, askMany, code, MANY, tidy, sameSkill, fitter, EMPTY, DAY };
 })(globalThis);
