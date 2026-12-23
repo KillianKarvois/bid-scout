@@ -92,3 +92,47 @@ test("a malformed AI reading is thrown away", () => {
   assert.equal(S.tidy(null), null);
   assert.equal(S.tidy({ summary: "Hi", skills: ["Roofing", 7], level: "x" }).skills.length, 1);
 });
+test("reads the clearance level from the posting's words", () => {
+  const c = S.clearance;
+  assert.equal(c("Contractor personnel must hold an active TS/SCI clearance."), "sci");
+  assert.equal(c("All personnel shall possess a Top Secret clearance."), "ts");
+  assert.equal(c("Requires a DOE Q clearance."), "ts");
+  assert.equal(c("Work is classified at the SECRET level. A DD-254 applies."), "s");
+  assert.equal(c("A DD Form 254 will be issued. Facility clearance required."), "u");
+  assert.equal(c("No security clearance is required for this effort."), "");
+  assert.equal(c("Access to classified information will not be required."), "");
+  assert.equal(c("U.S. Secret Service needs janitorial services. Protect trade secrets."), "");
+  assert.equal(c("Unclassified work only. Customs clearance and vegetation clearance of 10 feet."), "");  // A "not required" phrase sets aside only itself, not the requirement that follows.
+  assert.equal(c("Contractors will not be required to have a security clearance, but must have a Secret clearance to enter."), "s");
+  assert.equal(c("Offerors that do not hold a Top Secret facility clearance will be ineligible."), "ts");
+  assert.equal(c("No work will begin until personnel obtain a Top Secret clearance."), "ts");
+  assert.equal(c("Secret clearance not required."), "");
+  assert.equal(c("Clearance Required: None"), "");
+  assert.equal(c("Top Secret clearance: N/A"), "");
+  assert.equal(c("Clearance Level: TS"), "ts");
+  assert.equal(c("TS-SCI required"), "sci");
+});
+test("finds a clearance even near the end of a long description", () => {
+  const [r] = read([{ NoticeId: "a", Description: "Network support. ".repeat(400) + "All staff need a Secret clearance." }]);
+  assert.ok(r.desc.length <= 4000); assert.equal(r.clr, "s");
+  assert.equal(S.split(r, { summary: "x", skills: ["y"], musts: ["TS/SCI clearance"] }).line.clr, "sci");
+});
+test("clearance filter: what someone holding a level can do", () => {
+  assert.ok(S.clearedFor("", "s")); assert.ok(S.clearedFor("s", "ts")); assert.ok(!S.clearedFor("ts", "s")); assert.ok(!S.clearedFor("u", "ts")); assert.ok(S.clearedFor("u", "sci"));
+});
+test("bid reports add up", () => {
+  const row = (dept, clr = "") => ({ id: "x", title: "T", dept, sub: "", psc: "S201", naics: "", aside: "", clr });
+  const e = [
+    { row: row("Army", "s"), stage: "Won", value: 1000, at: "2026-10-01T00:00:00Z", history: [{ s: "Thinking about it", at: "2026-10-01T00:00:00Z" }, { s: "Sent", at: "2026-10-05T00:00:00Z" }, { s: "Won", at: "2026-11-02T00:00:00Z" }] },
+    { row: row("Army"), stage: "Not this time", value: 500, at: "2026-10-01T00:00:00Z", history: [] },
+    { row: row("Navy"), stage: "Sent", value: 250, at: "2026-11-01T00:00:00Z", history: [{ s: "Sent", at: "2026-11-03T00:00:00Z" }] },
+    { row: row("Navy"), stage: "Passed on it", value: 0, at: "2026-11-01T00:00:00Z", history: [] },
+    { row: row("GSA"), stage: "Writing a bid", value: 0, at: "2026-12-01T00:00:00Z", history: [] },
+  ];
+  const x = S.report(e);
+  assert.equal(x.sent, 3); assert.equal(x.won, 1); assert.equal(x.rate, 0.5); assert.equal(x.wonValue, 1000); assert.equal(x.pipeline, 250);
+  assert.deepEqual(x.agencies[0], { name: "Army", tracked: 2, sent: 2, won: 1, lost: 1, rate: 0.5, wonValue: 1000, open: 0 });
+  assert.deepEqual(x.months.find((m) => m.month === "2026-11"), { month: "2026-11", sent: 1, won: 1 });
+  const csv = S.toCsv([{ ...e[0], note: '=HYPERLINK("x"), "quoted"' }]);
+  assert.match(csv, /Secret/); assert.match(csv, /"'=HYPERLINK\(""x""\), ""quoted"""/); assert.match(csv, /2026-10-05/);
+});

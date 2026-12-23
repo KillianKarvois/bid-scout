@@ -190,9 +190,12 @@
           dept: nice(f("Department/Ind.Agency")), sub: nice(f("Sub-Tier")), office: nice(f("Office")),
           posted, type, aside: f("SetASideCode").toUpperCase(), due, naics: f("NaicsCode").replace(/\D/g, "").slice(0, 6),
           psc: f("ClassificationCode").toUpperCase(), city: nice(f("PopCity")), state: f("PopState").toUpperCase().slice(0, 30),
-          desc: plain(f("Description").slice(0, 40000)).slice(0, descLength), n: old ? old.row.n + 1 : 1, aw: 0,
+          desc: "", n: old ? old.row.n + 1 : 1, aw: 0,
         },
       });
+      // The clearance is read from the whole description, because it is often near the end.
+      const row = open.get(key).row, full = plain(f("Description").slice(0, 40000));
+      row.desc = full.slice(0, descLength); row.clr = clearance(row.title + ". " + full);
     });
     return {
       push: reader.push,
@@ -209,11 +212,96 @@
     };
   }
 
+  // ---------- Security clearance ----------
+  // SAM.gov has no clearance field, so it is read from the posting's own words.
+  // "" no clearance mentioned, "u" a clearance is mentioned but not its level, "s" Secret, "ts" Top Secret, "sci" TS/SCI.
+  const CLEARANCE = { "": "No clearance mentioned", u: "Clearance, level not stated", s: "Secret", ts: "Top Secret", sci: "TS/SCI" };
+  const CLR_ORDER = ["", "u", "s", "ts", "sci"];
+  const higher = (a, b) => (CLR_ORDER.indexOf(b) > CLR_ORDER.indexOf(a) ? b : a || "");
+  // Only phrases that say no clearance is needed are set aside: "No security clearance is required",
+  // "will not have access to classified information", "Clearance: N/A". The rest of the sentence still counts,
+  // so "not required to have a clearance, but must hold a Secret clearance" reads as Secret.
+  const LEVEL = String.raw`(?:(?:top[\s-]*)?secret|TS(?:\s*\/\s*SCI)?|[QL])?\s*(?:security\s+)?(?:facility\s+|personnel\s+)?`;
+  const THING = String.raw`(?:` + LEVEL + String.raw`clearances?|classified(?:\s+(?:information|material|work|data|documents?|systems?|areas?|access))?|DD[\s-]*(?:Form\s*)?254|FCL)`;
+  const NOT_NEEDED = [
+    new RegExp(String.raw`\b(?:no|without any|not any)\s+` + THING + String.raw`\s*(?:is|are|will be|shall be)?\s*(?:required|needed|necessary|involved)\b`, "gi"),
+    new RegExp(String.raw`\b(?:does|do|will|shall|is|are|would)\s+not\s+(?:require|need|involve|have access to|be granted access to|be required to (?:have|hold|obtain|possess)|need to (?:have|hold|obtain|possess))\s+(?:a|an|any)?\s*` + THING, "gi"),
+    new RegExp(THING + String.raw`\s*(?:is|are|will be|shall be|will|shall)?\s*(?:not\s+(?:be\s+)?(?:required|needed|necessary|applicable)|N\/A)(?![\w/])`, "gi"),
+    new RegExp(String.raw`\b` + LEVEL + String.raw`clearances?(?:\s+(?:required|level|requirements?))?\s*:\s*(?:none|no|n\/a|not required|not applicable)(?![\w/])`, "gi"),
+    /\bnon[\s-]?classified\b/gi,
+  ];
+  const NEAR = /clearan|\bclassif|\bcleared|DD[\s-]*(?:Form\s*)?254|\bFCL\b|\bPCL\b|facility|personnel|\blevel\b|eligib|\baccess\b|security|investigation|\binterim\b|\bactive\b/i;
+  function clearance(text) {
+    const t = NOT_NEEDED.reduce((x, re) => x.replace(re, " "), " " + String(text || "").replace(/\s+/g, " ") + " ");
+    if (/\bTS\s*[\/-]\s*SCI\b|\bTop[\s-]*Secret\s*\/\s*S\.?C\.?I\b|\bTop[\s-]*Secret\b[^.;]{0,25}?\b(?:with|w\/|and|plus|\+)\s*(?:SCI|sensitive compartmented)|\bSCI\s+(?:eligib|access|clearance|indoctrinat|billet)|sensitive compartmented information/i.test(t)) return "sci";
+    if (/\btop[\s-]*secret\b|\bTS\s+(?:security\s+)?(?:clearance|facility|level|FCL|PCL)\b|\bTS[\s-]+cleared\b|\bQ[\s-]+(?:clearance|cleared|access authorization)\b|\bclearance(?:\s+(?:level|required))?\s*:\s*TS\b(?!\s*\/)|\b(?:active|current|final|interim)\s+TS\b(?!\s*\/)/i.test(t)) return "ts";
+    for (const m of t.matchAll(/\bsecret\b(?!\s+service)/gi)) {
+      if (/trade\s+$/i.test(t.slice(Math.max(0, m.index - 8), m.index))) continue;
+      if (NEAR.test(t.slice(Math.max(0, m.index - 90), m.index + 90))) return "s";
+    }
+    if (/\bL[\s-]+(?:clearance|access authorization)\b|\bSECRET\s*\/\/\s*[A-Z]/.test(t)) return "s";
+    if (/security clearance|facility (?:security )?clearance|personnel (?:security )?clearance|\bFCL\b|DD[\s-]*(?:Form\s*)?254|\bcleared (?:personnel|staff|employees|individuals|workers|contractors?|facility)|\bclassified (?:information|material|work|contract|facilit|access|systems?|data|documents?|programs?)|clearance (?:level|is required|required|eligibility)/i.test(t)) return "u";
+    return "";
+  }
+  // Can someone holding this clearance do the work? A level that isn't stated could be anything, so only TS/SCI covers it.
+  const clearedFor = (clr, hold) => hold === "sci" || (clr !== "u" && CLR_ORDER.indexOf(clr) <= CLR_ORDER.indexOf(hold));
+
+  // ---------- Tracking bids ----------
+  // Each visitor's saved postings live in their own browser. These turn them into numbers for the reports page.
+  const STAGES = ["Thinking about it", "Writing a bid", "Sent", "Won", "Not this time", "Passed on it"];
+  const OPEN_STAGES = ["Thinking about it", "Writing a bid", "Sent"], SENT = ["Sent", "Won", "Not this time"];
+  // When a saved posting was sent, and when it was decided, from its history of stage changes.
+  // Dates are kept as UTC times and shown as the visitor's own calendar day.
+  const localDay = (iso) => { const d = new Date(iso); return iso && !isNaN(d) ? d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") : ""; };
+  function dates(s) {
+    const h = Array.isArray(s.history) ? s.history : [], when = (list) => localDay([...h].reverse().find((x) => list.includes(x.s))?.at || "");
+    const decided = ["Won", "Not this time", "Passed on it"].includes(s.stage) ? when([s.stage]) : "";
+    const sent = SENT.includes(s.stage) ? when(["Sent"]) || decided || localDay(s.at) : "";
+    return { saved: localDay(s.at || h[0]?.at || ""), sent, decided };
+  }
+  function report(entries, nameOf = (r) => r.dept || "Agency not listed") {
+    const n = (list) => entries.filter((s) => list.includes(s.stage));
+    const sum = (list) => list.reduce((a, s) => a + (+s.value || 0), 0);
+    const won = n(["Won"]), lost = n(["Not this time"]), decided = won.length + lost.length;
+    const line = (list) => {
+      const w = list.filter((s) => s.stage === "Won"), l = list.filter((s) => s.stage === "Not this time");
+      return { tracked: list.length, sent: list.filter((s) => SENT.includes(s.stage)).length, won: w.length, lost: l.length, rate: w.length + l.length ? w.length / (w.length + l.length) : null, wonValue: sum(w), open: sum(list.filter((s) => OPEN_STAGES.includes(s.stage))) };
+    };
+    const by = (key) => {
+      const m = new Map(); for (const s of entries) { const k = key(s); (m.get(k) || m.set(k, []).get(k)).push(s); }
+      return [...m].map(([k, list]) => ({ name: k, ...line(list) })).sort((a, b) => b.won - a.won || b.sent - a.sent || b.tracked - a.tracked || String(a.name).localeCompare(String(b.name)));
+    };
+    const months = new Map();
+    for (const s of entries) {
+      const d = dates(s);
+      if (d.sent) { const m = d.sent.slice(0, 7); months.set(m, { ...(months.get(m) || { sent: 0, won: 0 }) }); months.get(m).sent++; }
+      if (s.stage === "Won" && d.decided) { const m = d.decided.slice(0, 7); months.set(m, { ...(months.get(m) || { sent: 0, won: 0 }) }); months.get(m).won++; }
+    }
+    return {
+      tracked: entries.length, sent: n(SENT).length, won: won.length, lost: lost.length, decided,
+      rate: decided ? won.length / decided : null, wonValue: sum(won), pipeline: sum(n(OPEN_STAGES)), priced: entries.filter((s) => +s.value > 0).length,
+      stages: STAGES.map((st) => ({ stage: st, count: n([st]).length, value: sum(n([st])) })),
+      agencies: by((s) => nameOf(s.row)), kinds: by((s) => kindOf(s.row)), clearances: by((s) => s.row.clr || ""),
+      months: [...months].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([m, x]) => ({ month: m, ...x })),
+    };
+  }
+  // A spreadsheet of every tracked bid. A cell that starts like a formula is kept as plain text.
+  function toCsv(entries) {
+    const cell = (v) => { let x = String(v ?? ""); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return /[",\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+    const head = ["Title", "Agency", "Part of agency", "Office", "Posting number", "Kind of work", "Who can bid", "Clearance", "Place", "Due", "Status", "Your price", "Saved on", "Sent on", "Decided on", "Notes", "SAM.gov link"];
+    const kind = Object.fromEntries(KINDS.map((k) => [k[0], k[1]]));
+    const lines = entries.map((s) => {
+      const r = s.row, d = dates(s);
+      return [r.title, r.dept, r.sub, r.office, r.sol, kind[kindOf(r)] || "Other", ASIDES[asideOf(r)]?.[0] || "Certain businesses", CLEARANCE[r.clr || ""] || "", [r.city, r.state].filter(Boolean).join(", "), r.due, s.stage, +s.value ? (+s.value).toFixed(2) : "", d.saved, d.sent, d.decided, s.note, /^[0-9a-f]{32}$/i.test(r.id) ? "https://sam.gov/workspace/contract/opp/" + r.id + "/view" : ""].map(cell).join(",");
+    });
+    return "\ufeff" + [head.join(","), ...lines].join("\r\n") + "\r\n";
+  }
+
   // ---------- What gets saved ----------
   // The list everyone downloads stays small. Full descriptions and AI readings are split
   // into 256 little files, and the page fetches one only when a posting is opened.
 
-  const COLS = ["id", "title", "dept", "sub", "office", "posted", "type", "aside", "due", "naics", "psc", "city", "state", "blurb", "skills", "ai", "n", "aw", "sol", "tags"];
+  const COLS = ["id", "title", "dept", "sub", "office", "posted", "type", "aside", "due", "naics", "psc", "city", "state", "blurb", "skills", "ai", "n", "aw", "sol", "tags", "clr"];
   const pack = (feed) =>
     `{"updated":${JSON.stringify(feed.updated)},"newest":${JSON.stringify(feed.newest)},"sample":${!!feed.sample},"cols":${JSON.stringify(COLS)},"rows":[\n` +
     feed.rows.map((r) => JSON.stringify(COLS.map((c) => r[c]))).join(",\n") + "\n]}\n";
@@ -236,7 +324,7 @@
   function split(r, ai) {
     const typical = TYPICAL[kindOf(r)] || TYPICAL.other;
     return {
-      line: { ...r, title: niceTitle(r.title), blurb: ai ? ai.summary : short(gist(r.desc)), skills: ai ? ai.skills : typical, ai: ai ? 1 : 0, tags: r.tags || "" },
+      line: { ...r, title: niceTitle(r.title), blurb: ai ? ai.summary : short(gist(r.desc)), skills: ai ? ai.skills : typical, ai: ai ? 1 : 0, tags: r.tags || "", clr: higher(r.clr ?? clearance(r.title + ". " + r.desc), ai ? clearance(ai.musts.join(". ")) : "") },
       more: { title: r.title, desc: r.desc, ...(ai ? { ai } : {}) },
     };
   }
@@ -326,7 +414,7 @@
   const facts = (r, desc) => ({ title: r.title, buyer: r.dept + " / " + r.sub, type: r.type, who_can_bid: ASIDES[asideOf(r)]?.[0] || r.aside, naics: r.naics, product_or_service_code: r.psc, place: [r.city, r.state].filter(Boolean).join(", "), description: desc });
   const RULES = `- summary: what the agency wants, in one or two plain sentences under 40 words. No jargon or acronyms a newcomer wouldn't know.
 - skills: 3 to 6 skills you judge a business should already have before applying. Use short everyday phrases of 2 to 5 words, such as "Boat engine repair". Name abilities, not qualities such as "attention to detail".
-- musts: licenses, clearances, certifications or conditions that the posting states. Use an empty list if it states none. Never guess here.
+- musts: licenses, clearances, certifications or conditions that the posting states. Use an empty list if it states none. Never guess here. For a security clearance, name the level the posting states, such as "Secret clearance" or "TS/SCI clearance".
 - level: "starter" if a capable newer business could do it, "experienced" if a track record matters, "specialist" if it needs rare expertise, equipment or approvals.
 - tip: the first thing to check or sort out, in one sentence.
 
@@ -376,5 +464,5 @@ If a description is thin, work from the title and codes, and use the tip to say 
     };
   }
 
-  root.Scout = { collector, clean, plain, nice, niceTitle, gist, tag, kindsOf, canBid, statusesOf, pack, unpack, split, shardOf, short, dueTime, kindOf, KINDS, STAGE, ASIDES, asideOf, TYPICAL, LEVELS, ask, askMany, code, MANY, tidy, sameSkill, fitter, EMPTY, DAY };
+  root.Scout = { localDay, clearance, clearedFor, higher, CLEARANCE, CLR_ORDER, STAGES, OPEN_STAGES, dates, report, toCsv, collector, clean, plain, nice, niceTitle, gist, tag, kindsOf, canBid, statusesOf, pack, unpack, split, shardOf, short, dueTime, kindOf, KINDS, STAGE, ASIDES, asideOf, TYPICAL, LEVELS, ask, askMany, code, MANY, tidy, sameSkill, fitter, EMPTY, DAY };
 })(globalThis);
