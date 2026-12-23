@@ -44,21 +44,25 @@ const spot = (k) => `<div class="spot">${pic(k)}</div>`;
 // ---------- What we remember ----------
 const texts = (v, n, len) => (Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim()).map((x) => x.slice(0, len)).slice(0, n) : []);
 const cleanMe = (m) => ({ skills: texts(m?.skills, 60, 60), statuses: texts(m?.statuses, 12, 12).filter((s) => Object.hasOwn(S.ASIDES, s)), state: typeof m?.state === "string" && Object.hasOwn(F.STATES, m.state) ? m.state : "" });
-const STAGES = ["Thinking about it", "Writing a bid", "Sent", "Won", "Not this time"];
-const KEEP = ["id", "title", "dept", "sub", "office", "posted", "type", "aside", "due", "naics", "psc", "city", "state", "blurb", "skills", "ai", "n", "aw", "sol"];
+const STAGES = S.STAGES;
+const KEEP = ["id", "title", "dept", "sub", "office", "posted", "type", "aside", "due", "naics", "psc", "city", "state", "blurb", "skills", "ai", "n", "aw", "sol", "clr"];
+// A price typed as "$12,500" or "12500.00". Anything else counts as no price.
+const money = (v) => { const n = typeof v === "number" ? v : parseFloat(String(v ?? "").replace(/[$,\s]/g, "")); return Number.isFinite(n) && n > 0 && n < 1e12 ? Math.round(n * 100) / 100 : 0; };
+const steps = (h) => (Array.isArray(h) ? h.filter((x) => STAGES.includes(x?.s) && typeof x.at === "string" && x.at.length < 40).map((x) => ({ s: x.s, at: x.at })).slice(-50) : []);
 function cleanSaved(s) {
   if (!s || typeof s !== "object" || typeof s.row?.id !== "string" || typeof s.row.title !== "string") return null;
   const row = Object.fromEntries(KEEP.map((k) => [k, s.row[k] ?? (k === "skills" ? [] : "")]));
   row.skills = texts(row.skills, 8, 80);
   for (const k of KEEP) if (k !== "skills") row[k] = ["ai", "n", "aw"].includes(k) ? +row[k] || 0 : String(row[k]).slice(0, 600);
-  return { row, stage: STAGES.includes(s.stage) ? s.stage : STAGES[0], note: typeof s.note === "string" ? s.note.slice(0, 2000) : "", at: String(s.at || "") };
+  if (!Object.hasOwn(S.CLEARANCE, row.clr)) row.clr = "";
+  return { row, stage: STAGES.includes(s.stage) ? s.stage : STAGES[0], note: typeof s.note === "string" ? s.note.slice(0, 2000) : "", at: String(s.at || "").slice(0, 40), value: money(s.value), history: steps(s.history) };
 }
 const readSaved = () => { const v = mem.get("saved"); return new Map((Array.isArray(v) ? v : []).map(cleanSaved).filter(Boolean).map((s) => [s.row.id, s])); };
 
 let rows = [], feed = null, byId = new Map(), bySol = new Map(), local = null; // local: details of a file loaded by hand
 let me = cleanMe(mem.get("me")), saved = readSaved();
 let db = null, uid = "", sample = null, fitOf = S.fitter(me);
-const blank = { q: "", kind: "", who: "", state: "", bid: "", days: "", stage: "", mine: "", sort: "" };
+const blank = { q: "", kind: "", who: "", state: "", bid: "", clr: "", days: "", stage: "", mine: "", sort: "" };
 let f = { ...blank }, shown = 20, opened = new Set(), lastFind = "find", lastList = "find", unplacedToo = false, widerToo = false;
 let guide = { step: 0, kind: "", state: "", bid: "", days: "" };
 const readings = new Map(), shards = new Map(), scroll = {}, focusBack = {};
@@ -73,6 +77,8 @@ const buyer = (r) => r.sub || r.dept || "Agency not listed";
 const known = (o, k) => Object.hasOwn(o, k);
 const place = (r) => (r.state === "DC" ? "Washington, DC" : [r.city, r.state && stateName(r.state)].filter(Boolean).join(", "));
 const canAs = (r, list) => S.canBid(r, list) === "yes";
+const clrName = (c) => ({ u: "Clearance, level not stated", s: "Secret clearance", ts: "Top Secret clearance", sci: "TS/SCI clearance" }[c] || "");
+const usd = (n, short) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: n < 100 && n % 1 ? 2 : 0, ...(short && n >= 1e6 ? { notation: "compact", maximumFractionDigits: 1 } : {}) });
 
 // ---------- Pieces used on several pages ----------
 const day = (t, o = { month: "short", day: "numeric" }) => new Date(t).toLocaleDateString("en-US", o);
@@ -95,8 +101,9 @@ const saveBtn = (r, cls = "link", words = ["Save", "✓ Saved"]) => `<button typ
 function card(r, more = 0) {
   const have = fitOf(r).have, v = verdict(r);
   const meta = [buyer(r), place(r), r.stage === "early" && stageName.early].filter(Boolean);
+  const clr = r.clr ? `<span class="clr">${esc(clrName(r.clr))}</span>` : "";
   return `<article class="job" data-id="${esc(r.id)}">${left(r)}<div class="what"><h2><a href="#job-${esc(r.id)}">${esc(r.title || "Untitled posting")}</a></h2>
-    <p class="meta">${meta.map((x) => `<span>${esc(x)}</span>`).join("")}${v ? `<span class="verdict ${v[0]}">${esc(v[1])}</span>` : ""}</p></div>
+    <p class="meta">${meta.map((x) => `<span>${esc(x)}</span>`).join("")}${v ? `<span class="verdict ${v[0]}">${esc(v[1])}</span>` : ""}${clr}</p></div>
     <p class="gist ${r.ai ? "" : "raw"}">${esc(r.blurb || "The posting gives no description. Open it to see what's attached.")}</p>
     <p class="has"><b>${r.ai ? "Skills to have:" : "Typical skills:"}</b> ${chips(r, have)}${have.length ? ` <span class="tally">You have ${have.length} of ${r.skills.length}</span>` : ""}</p>
     <div class="acts">${saveBtn(r)}${more ? `<button type="button" class="link" data-group="${esc(r.group)}" aria-label="Show ${more} more titled ${esc(r.title)}">Show ${more} more with this title</button>` : ""}</div></article>`;
@@ -126,7 +133,7 @@ function drawHome() {
 const slug = (s) => String(s).replace(/&/g, " and ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
 function toHash(x) {
   let h = "find" + (x.q ? "-" + slug(x.q) : "");
-  for (const k of ["kind", "who", "state", "bid", "days", "stage", "mine", "sort"]) if (x[k]) h += "--" + k + "-" + slug(x[k]);
+  for (const k of ["kind", "who", "state", "bid", "clr", "days", "stage", "mine", "sort"]) if (x[k]) h += "--" + k + "-" + slug(x[k]);
   return h;
 }
 function fromHash(h) {
@@ -139,6 +146,7 @@ function fromHash(h) {
   if (!known(stageName, x.stage)) x.stage = "";
   if (!(+x.days > 0 && +x.days < 400)) x.days = "";
   if (!["best", "due", "new", "fit"].includes(x.sort)) x.sort = "";
+  if (!CLR_PICKS.includes(x.clr)) x.clr = "";
   if (!/^(as|only)-[a-z0-9]+$/.test(x.bid) || !(x.bid === "only-special" || known(S.ASIDES, x.bid.split("-")[1]))) x.bid = "";
   return x;
 }
@@ -149,11 +157,14 @@ function passes(r, x, skip) {
   if (skip !== "who" && x.who && (x.who[0] === "d" ? r.dept : r.sub) !== x.who.slice(2)) return false;
   if (skip !== "state" && x.state && r.state !== x.state) return false;
   if (skip !== "bid" && x.bid) { const g = x.bid.split("-")[1]; if (x.bid[0] === "a" ? r.stage === "info" || !canAs(r, g === "open" ? [] : [g]) : r.asideG !== g) return false; }
+  if (skip !== "clr" && x.clr) { const [how, c] = x.clr.split("-"), have = r.clr || ""; if (how === "need" ? have !== (c === "none" ? "" : c) : !S.clearedFor(have, c === "none" ? "" : c)) return false; }
   if (skip !== "days" && x.days && !(r.t - Date.now() >= x.days * S.DAY)) return false;
   if (skip !== "stage" && x.stage && r.stage !== x.stage) return false;
   return !x.mine || (fitOf(r).fits && S.canBid(r, me.statuses) !== "no");
 }
-const FILTERS = ["kind", "who", "state", "bid", "days", "stage"];
+const FILTERS = ["kind", "who", "state", "bid", "clr", "days", "stage"];
+// need-s: the posting asks for Secret. upto-ts: work someone holding Top Secret can do.
+const CLR_PICKS = ["need-none", "need-s", "need-ts", "need-sci", "need-u", "upto-none", "upto-s", "upto-ts", "upto-sci"];
 let result = [], base = [];
 function drawFind() {
   const q = F.parse(f.q);
@@ -218,11 +229,14 @@ function drawFind() {
   if (f.who && !whoOpts.includes("selected")) whoOpts = opt("who", f.who, f.who.slice(2), 0) + whoOpts;
   const forBid = base.filter((r) => passes(r, f, "bid"));
   const bidOpts = `<optgroup label="Jobs I can bid on as a…">${["open", ...STATUSES].map((g) => opt("bid", "as-" + g, g === "open" ? "Business of any type" : group(g) + (g === "small" ? "" : " business"), forBid.filter((r) => r.stage !== "info" && canAs(r, g === "open" ? [] : [g])).length)).join("")}</optgroup><optgroup label="Reserved only for…">${[...tally("bid", (r) => (r.asideG === "open" ? "" : r.asideG))].sort((a, b) => b[1] - a[1]).map(([g, c]) => opt("bid", "only-" + g, group(g), c)).join("")}</optgroup>`;
+  const forClr = base.filter((r) => passes(r, f, "clr")), nClr = (v) => forClr.filter((r) => passes(r, { ...blank, clr: v })).length;
+  const clrOpts = `<optgroup label="The posting asks for…">${[["none", "No clearance mentioned"], ["s", "Secret"], ["ts", "Top Secret"], ["sci", "TS/SCI"], ["u", "A clearance, level not stated"]].map(([v, n]) => opt("clr", "need-" + v, n, nClr("need-" + v))).join("")}</optgroup><optgroup label="Work I can do, holding…">${[["s", "Secret"], ["ts", "Top Secret"], ["sci", "TS/SCI"]].map(([v, n]) => opt("clr", "upto-" + v, n, nClr("upto-" + v))).join("")}</optgroup>`;
   const focus = document.activeElement?.id;
   const menus = [sel("kind", "Kind of work", "Any kind", opts("kind", tally("kind", (r) => r.kinds), (v) => shortKind[v] || v)),
     sel("who", "Who's buying", "Any agency", whoOpts),
     sel("state", "Where", "Anywhere", opts("state", tally("state", (r) => r.state), stateName, (a, b) => stateName(a[0]).localeCompare(stateName(b[0])))),
     sel("bid", "Who can bid", "Show all", bidOpts),
+    sel("clr", "Security clearance", "Any", clrOpts),
     sel("days", "Time to bid", "Any deadline", [7, 14, 30].map((d) => opt("days", d, `At least ${d} days`)).join("")),
     sel("stage", "Stage", "Any stage", opts("stage", tally("stage", (r) => r.stage), (v) => stageName[v]))];
   const box = $("filters");
@@ -308,12 +322,12 @@ async function drawJob(id, focus) {
   if (openJob !== id) return;
   let ai = more.ai || readings.get(id), brief = !ai && r.ai;   // brief: a saved copy of a posting that has left the list
   if (!ai && db) { try { const s = await db.doc("readings/" + id).get(); if (s.exists) { ai = S.tidy(s.data()); if (ai) readings.set(id, ai); } } catch {} if (openJob !== id) return; }
-  const v = ai ? { ...r, skills: ai.skills, blurb: ai.summary, ai: 1 } : r, have = fitOf(v).have, real = /^[0-9a-f]{32}$/i.test(id), s = saved.get(id), next = r.gone && newer(r);
+  const v = ai ? { ...r, skills: ai.skills, blurb: ai.summary, ai: 1, clr: S.higher(r.clr || "", S.clearance(ai.musts.join(". "))) } : r, have = fitOf(v).have, real = /^[0-9a-f]{32}$/i.test(id), s = saved.get(id), next = r.gone && newer(r);
   const zone = (t) => (new Date(t).toLocaleTimeString("en-US", { timeZoneName: "short" }).match(/[A-Z]{2,5}$|GMT.*$/) || [""])[0];
   const like = rows.filter((x) => x.id !== id && x.group !== r.group && x.stage === "bid" && S.canBid(x, me.statuses) !== "no")
     .map((x) => [x, (x.psc && x.psc.slice(0, 4) === r.psc.slice(0, 4) ? 6 : x.psc && x.psc.slice(0, 2) === r.psc.slice(0, 2) ? 3 : 0) + (x.naics && x.naics.slice(0, 4) === r.naics.slice(0, 4) ? 3 : 0) + (x.state && x.state === r.state ? 1 : 0)]).filter((x) => x[1] >= 3).sort((a, b) => b[1] - a[1] || a[0].t - b[0].t);
   const seen = new Set(), similar = like.map((x) => x[0]).filter((x) => !seen.has(x.group) && seen.add(x.group)).slice(0, 3);
-  const facts = [["Buyer", [r.dept, r.sub !== r.dept && r.sub, r.office].filter(Boolean).join(", ")], ["Where", place(r) || "Not stated"], ["Who can bid", r.asideG === "open" ? "Any business" : "Only " + lowerGroup(r.asideG)], ["Stage", typeName[r.type] || r.type], ["Reply by", isNaN(r.t) ? "Not listed" : /T/.test(r.due) ? new Date(r.t).toLocaleString("en-US", { dateStyle: "full", timeStyle: "short" }) + " " + zone(r.t) + " (your time)" : day(r.t, { dateStyle: "full" })], ["Posted", r.posted ? day(S.dueTime(r.posted), { dateStyle: "medium" }) : ""], ["Posting number", r.sol], ["Title on SAM.gov", more.title && more.title !== r.title ? more.title : ""], ["Industry code (NAICS)", r.naics], ["Product or service code", r.psc]];
+  const facts = [["Buyer", [r.dept, r.sub !== r.dept && r.sub, r.office].filter(Boolean).join(", ")], ["Where", place(r) || "Not stated"], ["Who can bid", r.asideG === "open" ? "Any business" : "Only " + lowerGroup(r.asideG)], ["Security clearance", (v.clr ? clrName(v.clr) : "None mentioned") + ". We read this from the posting's wording, so confirm it in the attachments."], ["Stage", typeName[r.type] || r.type], ["Reply by", isNaN(r.t) ? "Not listed" : /T/.test(r.due) ? new Date(r.t).toLocaleString("en-US", { dateStyle: "full", timeStyle: "short" }) + " " + zone(r.t) + " (your time)" : day(r.t, { dateStyle: "full" })], ["Posted", r.posted ? day(S.dueTime(r.posted), { dateStyle: "medium" }) : ""], ["Posting number", r.sol], ["Title on SAM.gov", more.title && more.title !== r.title ? more.title : ""], ["Industry code (NAICS)", r.naics], ["Product or service code", r.psc]];
   const vd = S.canBid(r, me.statuses), g = r.asideG;
   const bidBox = r.gone ? "" : r.stage === "info" ? `<div class="can"><b>This is an announcement.</b><p>It isn't taking bids. It tells businesses what the agency is planning or has decided.</p></div>` :
     g === "open" ? `<div class="can yes"><b>Any registered business can ${r.stage === "bid" ? "bid" : "reply"}.</b></div>` :
@@ -321,7 +335,7 @@ async function drawJob(id, focus) {
     vd === "no" ? `<div class="can no"><b>You can't bid on this one yourself.</b><p>It's only for ${esc(lowerGroup(g))}. You could still work for the company that wins. <a href="#start-set-asides">How that works</a></p></div>` :
     `<div class="can"><b>Only ${esc(lowerGroup(g))} can bid.</b>${STATUSES.includes(g) || g === "vet" ? `<p>Is that you?</p><p><button type="button" class="btn" data-iam="${g === "vet" ? "sdvosb" : g}">Yes, that's my business</button></p>` : ""}<p><a href="#start-set-asides">How that works</a></p></div>`;
   box.dataset.id = id; jobTitle = r.title;
-  box.innerHTML = `<div class="wrap"><p class="crumb"><a class="link" href="#${lastList}">${lastList === "saved" ? "Back to saved" : lastList === "home" ? "Back to home" : "Back to results"}</a></p>
+  box.innerHTML = `<div class="wrap"><p class="crumb"><a class="link" href="#${lastList}">${lastList === "saved" ? "Back to my bids" : lastList === "reports" ? "Back to reports" : lastList === "home" ? "Back to home" : "Back to results"}</a></p>
   <h1 tabindex="-1" class="jobname">${esc(r.title || "Untitled posting")}</h1>
   <p class="dim jobmeta">${esc([buyer(r), place(r)].filter(Boolean).join(" · "))}</p>
   ${next ? `<p class="flash"><b>This posting has been updated.</b> <a href="#job-${esc(next.id)}">See the new version</a>, due ${isNaN(next.t) ? "date not listed" : day(next.t)}.</p>` : r.gone ? `<p class="flash"><b>This posting isn't in the latest list.</b> It may have closed, been cancelled or been awarded.</p>` : ""}
@@ -354,7 +368,7 @@ async function readNow(id) {
     const a = S.tidy(await sample.json(S.ask(r, more.desc || r.blurb) + "\n\nReply with only a JSON object with the keys summary, skills, musts, level and tip."));
     if (!a) throw { code: "shape" };
     readings.set(id, a);
-    const live = byId.get(id); if (live) Object.assign(live, { blurb: a.summary, skills: a.skills, ai: 1 });
+    const live = byId.get(id); if (live) Object.assign(live, { blurb: a.summary, skills: a.skills, ai: 1, clr: S.higher(live.clr || "", S.clearance(a.musts.join(". "))) });
     if (db) db.doc("readings/" + id).set(a).catch(() => {}); // shared, so the next visitor doesn't wait
     if (openJob === id && view() === "job") drawJob(id, true);
   } catch (e) { say(e.code === "not_granted" ? "This page needs your permission to use AI." : e.code === "rate_limited" ? "The AI is busy. Try again in a minute." : "That didn't work. Try again."); }
@@ -362,18 +376,23 @@ async function readNow(id) {
 
 // ---------- Saved ----------
 let savedView = "";
-const mover = `<details class="mover"><summary class="link">Back up, or move to another device</summary><p>Copy your saved postings, notes and skills here, then paste them into this same box on your other phone or computer. Anything already there is kept.</p><p><button type="button" class="btn" data-export>Copy my backup</button></p><label class="small"><b>Paste a backup</b><textarea id="import" rows="3" autocomplete="off" spellcheck="false"></textarea></label><p><button type="button" class="btn" data-import>Add these</button></p></details>`;
+const mover = `<details class="mover"><summary class="link">Back up, or move to another device</summary><p>Copy your saved postings, prices, notes and skills here, then paste them into this same box on your other phone or computer. Anything already there is kept.</p><p><button type="button" class="btn" data-export>Copy my backup</button></p><label class="small"><b>Paste a backup</b><textarea class="imp" rows="3" autocomplete="off" spellcheck="false"></textarea></label><p><button type="button" class="btn" data-import>Add these</button></p></details>`;
 function takeIn(text) {
   let j = null; try { j = JSON.parse(text); } catch {}
   const list = (Array.isArray(j?.saved) ? j.saved : []).map(cleanSaved).filter(Boolean), them = cleanMe(j?.me);
   if (!j || j.app !== "bidscout") return toast("That isn't a Bid Scout backup. Copy it again from your other device.");
   let n = 0;
-  for (const s of list) { const old = saved.get(s.row.id); if (storeSaved(s.row.id, old ? { ...old, note: bothNotes(old.note, s.note) } : s)) n += old ? 0 : 1; }
+  for (const s of list) {
+    const old = saved.get(s.row.id), both = old && [...new Map([...old.history, ...s.history].map((x) => [x.s + x.at, x])).values()].sort((a, b) => (a.at < b.at ? -1 : 1)).slice(-50);
+    if (storeSaved(s.row.id, old ? { ...old, note: bothNotes(old.note, s.note), value: old.value || s.value, history: both } : s)) n += old ? 0 : 1;
+  }
   changeMe((m) => ({ skills: [...m.skills, ...them.skills.filter((s) => !m.skills.some((x) => F.norm(x) === F.norm(s)))], statuses: [...new Set([...m.statuses, ...them.statuses])], state: m.state || them.state }));
-  drawSaved(); toast("Added " + count(n, "posting") + " and your skills"); $("p-saved").querySelector("h1").focus({ preventScroll: true });
+  draw(); toast("Added " + count(n, "posting") + " and your skills"); $("p-" + view())?.querySelector("h1")?.focus({ preventScroll: true });
 }
 // Two versions of a note: keep everything, without repeating what both share.
 const bothNotes = (a, b) => (!b || a.includes(b) ? a : !a || b.includes(a) ? b : a + "\n" + b).slice(0, 2000);
+// Tracker and Reports share one place in the menu.
+const subnav = (on) => `<nav class="subnav" aria-label="My bids">${[["saved", "Tracker"], ["reports", "Reports"]].map(([h, n]) => `<a href="#${h}" ${on === h ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>`;
 function drawSaved() {
   badge();
   const all = [...saved.values()].map((s) => {
@@ -384,15 +403,46 @@ function drawSaved() {
   if (savedView && !tabs.some((x) => x[0] === savedView)) savedView = "";
   const list = all.filter((o) => !savedView || o.s.stage === savedView);
   for (const { s } of all) base0.set(s.row.id, s.note);
-  $("p-saved").innerHTML = `<div class="wrap section"><h1 tabindex="-1">${all.length ? "Your saved postings" : "Nothing saved yet"}</h1>` + (all.length ? `<p class="dim">Kept in this browser${db ? " and your account" : ". Clearing its data removes them"}.</p>
+  $("p-saved").innerHTML = `<div class="wrap section">${subnav("saved")}<h1 tabindex="-1">${all.length ? "Track your bids" : "Nothing saved yet"}</h1>` + (all.length ? `<p class="dim">Set where each one stands and add your price. Your <a href="#reports">reports</a> are built from this. Kept in this browser${db ? " and your account" : ". Clearing its data removes them, so download a backup now and then"}.</p>
     ${tabs.length > 1 ? `<div class="tabs" role="group" aria-label="Show">${[["", "All"], ...tabs].map(([v, n]) => `<button type="button" data-tab="${v}" aria-pressed="${savedView === v}">${v || "All"} ${v ? n : all.length}</button>`).join("")}</div>` : ""}
-    <div class="keep">${list.map(({ s, r, next, over }) => `<article class="kept ${over && !next ? "over" : ""}" data-track="${esc(s.row.id)}">${left(r)}<div class="what"><h2><a href="#job-${esc(r.id)}">${esc(r.title)}</a></h2><p class="meta"><span>${esc(buyer(r))}</span>${place(r) ? `<span>${esc(place(r))}</span>` : ""}${(v => v ? `<span class="verdict ${v[0]}">${esc(v[1])}</span>` : "")(over ? null : verdict(r))}</p>
+    <div class="keep">${list.map(({ s, r, next, over }) => `<article class="kept ${over && !next ? "over" : ""}" data-track="${esc(s.row.id)}">${left(r)}<div class="what"><h2><a href="#job-${esc(r.id)}">${esc(r.title)}</a></h2><p class="meta"><span>${esc(buyer(r))}</span>${place(r) ? `<span>${esc(place(r))}</span>` : ""}${(v => v ? `<span class="verdict ${v[0]}">${esc(v[1])}</span>` : "")(over ? null : verdict(r))}${r.clr ? `<span class="clr">${esc(clrName(r.clr))}</span>` : ""}</p>
       ${next ? `<p class="flash"><b>Updated by the agency.</b> New deadline: ${isNaN(next.t) ? "not listed" : day(next.t)}. <button type="button" class="link" data-swap="${esc(next.id)}">Switch to the new version</button></p>` : ""}</div>
-      <label class="small">Where it stands<select id="st-${esc(s.row.id)}" aria-label="Where it stands: ${esc(r.title)}">${STAGES.map((x) => `<option ${x === s.stage ? "selected" : ""}>${x}</option>`).join("")}</select></label>
-      <label class="small">Notes to yourself<textarea id="nt-${esc(s.row.id)}" aria-label="Notes: ${esc(r.title)}" rows="1" maxlength="2000">${esc(s.note)}</textarea></label>
+      <label class="small st">Where it stands<select id="st-${esc(s.row.id)}" aria-label="Where it stands: ${esc(r.title)}">${STAGES.map((x) => `<option ${x === s.stage ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+      <label class="small vl">Your price ($)<input id="vl-${esc(s.row.id)}" inputmode="decimal" autocomplete="off" placeholder="Such as 25000" maxlength="16" value="${s.value || ""}" aria-label="Your price in dollars: ${esc(r.title)}"></label>
+      <label class="small nt">Notes to yourself<textarea id="nt-${esc(s.row.id)}" aria-label="Notes: ${esc(r.title)}" rows="1" maxlength="2000">${esc(s.note)}</textarea></label>
       <button type="button" class="link" data-remove aria-label="Remove ${esc(r.title)}">Remove</button></article>`).join("")}</div>${mover}</div>` :
-    `<div class="empty">${spot("prof")}<div><p>Press Save on any posting and it will wait for you here, with its deadline and room for notes.</p><a class="btn main" href="#find">Find work</a></div></div>${mover}</div>`);
+    `<div class="empty">${spot("prof")}<div><p>Press Save on any posting and it will wait for you here, with its deadline and room for notes. Then mark where each bid stands, and your reports fill in.</p><a class="btn main" href="#find">Find work</a></div></div>${mover}</div>`);
   for (const t of $("p-saved").querySelectorAll("textarea")) grow(t);
+}
+
+// ---------- Reports ----------
+function drawReports() {
+  badge(); flush();
+  const all = [...saved.values()], x = S.report(all, (r) => r.dept || "Agency not listed");
+  const pct = (v) => (v === null ? "None yet" : Math.round(v * 100) + "%");
+  const kindName = (k) => shortKind[k] || "Other work";
+  const table = (title, list, name, note = "") => list.length ? `<h2 class="sub">${title}</h2>${note}<div class="scroll"><table><thead><tr><th scope="col">${title.replace(/^By /, "").replace(/^\w/, (c) => c.toUpperCase())}</th><th scope="col">Tracked</th><th scope="col">Sent</th><th scope="col">Won</th><th scope="col">Win rate</th><th scope="col">Won value</th></tr></thead><tbody>${list.map((a) => `<tr><th scope="row">${esc(name(a.name))}</th><td>${a.tracked}</td><td>${a.sent}</td><td>${a.won}</td><td>${pct(a.rate)}</td><td>${a.wonValue ? usd(a.wonValue) : "–"}</td></tr>`).join("")}</tbody></table></div>` : "";
+  const most = Math.max(1, ...x.stages.map((y) => y.count));
+  const monthName = (m) => new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  $("p-reports").innerHTML = `<div class="wrap section">${subnav("reports")}<h1 tabindex="-1">Your bid reports</h1>` + (!all.length ?
+    `<div class="empty">${spot("prof")}<div><p>Save postings you're interested in, then mark where each bid stands. Your win rate, money won and more will show up here.</p><a class="btn main" href="#find">Find work</a></div></div>` :
+    `<p class="dim">From the ${count(all.length, "posting")} you're tracking in this browser.</p>
+    <div class="tiles">
+      <div><b>${x.sent}</b><span>Bids sent</span></div>
+      <div><b>${pct(x.rate)}</b><span>Win rate${x.decided ? `, ${x.won} of ${x.decided} decided` : ""}</span></div>
+      <div><b>${usd(x.wonValue, 1)}</b><span>Won</span></div>
+      <div><b>${usd(x.pipeline, 1)}</b><span>Still in play</span></div>
+    </div>
+    ${!x.decided ? `<p class="flash">When you hear back, mark a bid <b>Won</b> or <b>Not this time</b> to see your win rate.</p>` : ""}
+    ${(() => { const need = all.filter((e) => e.stage !== "Passed on it"), none = need.filter((e) => !e.value).length; return none ? `<p class="flash">${none === need.length ? "None of your bids have a price yet." : count(none, "bid") + (none === 1 ? " has" : " have") + " no price yet."} <a href="#saved">Add your price</a> to see dollar totals.</p>` : ""; })()}
+    <h2 class="sub">Where your bids stand</h2><div class="bars stand">${x.stages.filter((y) => y.count).map((y) => `<div><span><span>${esc(y.stage)}</span><span>${y.count}${y.value ? " · " + usd(y.value, 1) : ""}</span></span><i style="width:${Math.max(2, y.count / most * 100)}%"></i></div>`).join("")}</div>
+    ${table("By agency", x.agencies, (n) => n)}
+    ${table("By kind of work", x.kinds, kindName)}
+    ${x.clearances.some((c) => c.name) ? table("By clearance", x.clearances, (c) => S.CLEARANCE[c] || c) : ""}
+    ${x.months.length ? `<h2 class="sub">By month</h2><div class="scroll"><table><thead><tr><th scope="col">Month</th><th scope="col">Sent</th><th scope="col">Won</th></tr></thead><tbody>${x.months.slice(0, 24).map((m) => `<tr><th scope="row">${esc(monthName(m.month))}</th><td>${m.sent}</td><td>${m.won}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    <p class="small dim" style="margin-top:14px">Win rate counts bids marked Won or Not this time. Bids you passed on aren't counted. Sent dates come from when you set a bid to Sent.</p>
+    <h2 class="sub">Use your numbers elsewhere</h2><p class="dim" style="margin-top:6px">The spreadsheet opens in Excel, Google Sheets or Numbers, with one row for each posting.</p>
+    <p style="margin-top:12px"><button type="button" class="btn main" data-csv>Download a spreadsheet</button></p>`) + `${mover}</div>`;
 }
 const grow = (t) => { t.style.height = "auto"; t.style.height = Math.min(320, t.scrollHeight + 4) + "px"; };
 const badge = () => { $("ns").textContent = saved.size ? " " + saved.size : ""; };
@@ -413,7 +463,8 @@ function toggleSave(id) {
   if (old) removeSaved(id);
   else {
     const r = byId.get(id); if (!r) return;
-    if (storeSaved(id, { row: Object.fromEntries(KEEP.map((k) => [k, r[k]])), stage: STAGES[0], note: "", at: new Date().toISOString() })) toast("Saved");
+    const at = new Date().toISOString();
+    if (storeSaved(id, { row: Object.fromEntries(KEEP.map((k) => [k, r[k]])), stage: STAGES[0], note: "", at, value: 0, history: [{ s: STAGES[0], at }] })) toast("Saved. Track it in My bids");
   }
   refreshSaves(id);
 }
@@ -435,7 +486,14 @@ const flush = () => {
     base0.set(id, next);
     const box = $("nt-" + id); if (box && box.value !== next) { box.value = next; grow(box); }
   }
-  storeSaved(id, { ...now, [field]: next });
+  if (field === "value") next = money(value);
+  const change = { [field]: next };
+  if (field === "stage" && next !== now.stage) {
+    change.history = [...(now.history || []), { s: next, at: new Date().toISOString() }].slice(-50);
+    if (next === "Won") toast("Congratulations on the win!");
+  }
+  storeSaved(id, { ...now, ...change });
+  if (field === "value") { const box = $("vl-" + id); if (box && document.activeElement !== box) box.value = next ? next : ""; }
 };
 addEventListener("pagehide", flush);
 document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); else fresh(); });
@@ -491,7 +549,7 @@ async function connect() {
     saved = new Map([...docs].filter(([k]) => k.startsWith("job-")).map(([, v]) => cleanSaved(v)).filter(Boolean).map((v) => [v.row.id, v]));
     mem.set("saved", [...saved.values()]); badge();
     for (const b of new Set([...document.querySelectorAll("[data-save]")].map((x) => x.dataset.save))) refreshSaves(b);
-    if (!document.activeElement?.matches("input,textarea,select") && ["saved", "skills"].includes(view())) draw();
+    if (!document.activeElement?.matches("input,textarea,select") && ["saved", "reports", "skills"].includes(view())) draw();
   }, () => {});
 }
 addEventListener("storage", (e) => {   // another tab changed something
@@ -500,6 +558,7 @@ addEventListener("storage", (e) => {   // another tab changed something
   for (const b of new Set([...document.querySelectorAll("[data-save]")].map((x) => x.dataset.save))) refreshSaves(b);
   const v = view(), at = document.activeElement;
   if (v === "skills" && !at?.matches("input,select")) drawSkills();
+  if (v === "reports") return drawReports();
   if (v !== "saved") return;
   if (!at?.closest?.("#p-saved")) return drawSaved();
   // Someone is using this page: update the boxes in place and leave their cursor alone.
@@ -507,6 +566,7 @@ addEventListener("storage", (e) => {   // another tab changed something
     const n = $("nt-" + id), t = $("st-" + id);
     if (n && !(pending?.id === id && pending.field === "note")) { if (n.value !== s.note) { n.value = s.note; grow(n); } base0.set(id, s.note); }
     if (t && t !== at) t.value = s.stage;
+    const p = $("vl-" + id); if (p && p !== at) p.value = s.value || "";
   }
 });
 
@@ -580,10 +640,10 @@ else if (!rows.length) { failed = true; $("fresh").textContent = "The postings d
 
 // ---------- Moving between pages ----------
 const sorry = `<h1 tabindex="-1">The postings didn't load</h1><p>Check your connection, then <a href="">reload the page</a>.</p>`;
-const PAGES = ["home", "find", "guide", "job", "saved", "skills", "start", "tools"];
+const PAGES = ["home", "find", "guide", "job", "saved", "reports", "skills", "start", "tools"];
 function view() { const h = location.hash.slice(1); return h.startsWith("job-") ? "job" : /^find(-|$)/.test(h) ? "find" : h.startsWith("start-") ? "start" : /^guide-[2-4]$/.test(h) ? "guide" : PAGES.includes(h) ? h : "home"; }
 function setTitle() {
-  const v = view(), t = { home: "", find: f.q || (f.kind && shortKind[f.kind]) || "Find work", guide: "Help me choose", job: jobTitle || "Posting", saved: "Saved", skills: "My skills", start: "New to government contracts?", tools: "Load postings" }[v];
+  const v = view(), t = { home: "", find: f.q || (f.kind && shortKind[f.kind]) || "Find work", guide: "Help me choose", job: jobTitle || "Posting", saved: "My bids", reports: "Bid reports", skills: "My skills", start: "New to government contracts?", tools: "Load postings" }[v];
   document.title = (t ? t.slice(0, 70) + " | " : "") + "Bid Scout";
 }
 let last = "", lastHash = "";
@@ -591,7 +651,7 @@ function draw(focus) {
   const v = view();
   ({
     find() { if (rows.length) f = fromHash(location.hash.slice(1)); $("q-find").value = document.activeElement === $("q-find") ? $("q-find").value : f.q; if (rows.length) drawFind(); else $("heard").innerHTML = failed ? sorry : `<h1 tabindex="-1">Loading postings…</h1>`; },
-    guide: drawGuide, job() { drawJob(location.hash.slice(5), focus); }, saved: drawSaved, skills: drawSkills, home: drawHome,
+    guide: drawGuide, job() { drawJob(location.hash.slice(5), focus); }, saved: drawSaved, reports: drawReports, skills: drawSkills, home: drawHome,
     start() { if (location.hash === "#start-set-asides") $("set-asides").open = true; },
   })[v]?.();
 }
@@ -600,9 +660,9 @@ function route(quiet) {
   flush(); if (Date.now() - checked > 36e5 && everything.length) sift();
   if (v === "guide" && moved) { if (h === "guide" && last !== "guide") guide = { step: 0, kind: "", state: "", bid: "", days: "" }; guide.step = h === "guide" ? 0 : h.slice(6) - 1; }
   if (v === "find") { if (h !== lastFind) { remember(); recall(h); } lastFind = h; }
-  if (["find", "saved", "home"].includes(v)) lastList = h;
+  if (["find", "saved", "home", "reports"].includes(v)) lastList = h;
   for (const p of PAGES) $("p-" + p).hidden = p !== v;
-  for (const a of document.querySelectorAll("header nav a")) (v === "find" ? a.hash === "#find" : a.hash === "#" + v) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  for (const a of document.querySelectorAll("header nav a")) (v === "find" ? a.hash === "#find" : a.hash === "#" + (v === "reports" ? "saved" : v)) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   draw(moved && last !== "");
   setTitle();
   if (!moved) return;
@@ -641,7 +701,7 @@ document.addEventListener("click", (e) => {
   else if ("more" in d) { const y = shown; shown += 20; drawFind(); $("list").querySelectorAll(".job h2 a")[y]?.focus({ preventScroll: true }); }
   else if (d.group) { const id = b.closest("[data-id]").dataset.id; opened.add(d.group); drawFind(); $("list").querySelector(`[data-id="${CSS.escape(id)}"] h2 a`)?.focus({ preventScroll: true }); }
   else if (d.drop1) { stay({ [d.drop1]: "" }); head(); }
-  else if ("clear" in d) { stay({ kind: "", who: "", state: "", bid: "", days: "", stage: "", mine: "" }); head(); }
+  else if ("clear" in d) { stay({ kind: "", who: "", state: "", bid: "", clr: "", days: "", stage: "", mine: "" }); head(); }
   else if ("near" in d) { if ($("nearme").value) { changeMe({ state: $("nearme").value }); drawFind(); head(); } else $("nearme").focus(); }
   else if ("wider" in d) { widerToo = true; drawFind(); head(); }
   else if ("unplaced" in d) { unplacedToo = true; drawFind(); head(); }
@@ -670,8 +730,14 @@ document.addEventListener("click", (e) => {
     const back = () => $("p-saved").querySelector(`[data-track="${CSS.escape(near || "")}"] [data-remove]`) || $("p-saved").querySelector("h1");
     removeSaved(row.dataset.track, back); drawSaved(); (e.detail === 0 && $("undo") ? $("undo") : back()).focus({ preventScroll: true });
   }
-  else if ("export" in d) { flush(); const t = JSON.stringify({ app: "bidscout", me, saved: [...saved.values()] }); navigator.clipboard.writeText(t).then(() => toast("Copied. Paste it into this box on your other device."), () => { $("import").value = t; $("import").select(); toast("Copy the text in the box"); }); }
-  else if ("import" in d) takeIn($("import").value)
+  else if ("export" in d) { flush(); const t = JSON.stringify({ app: "bidscout", me, saved: [...saved.values()] }); navigator.clipboard.writeText(t).then(() => toast("Copied. Paste it into this box on your other device."), () => { const box = b.closest(".mover").querySelector(".imp"); box.value = t; box.select(); toast("Copy the text in the box"); }); }
+  else if ("import" in d) takeIn(b.closest(".mover").querySelector(".imp").value)
+  else if ("csv" in d) {
+    flush(); const list = [...saved.values()].sort((a, b) => (a.at < b.at ? -1 : 1));
+    const url = URL.createObjectURL(new Blob([S.toCsv(list)], { type: "text/csv;charset=utf-8" })), a = document.createElement("a");
+    a.href = url; a.download = "bid-scout-bids-" + ymd(new Date()) + ".csv"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast("Spreadsheet downloaded");
+  }
   else if (d.swap) {
     flush(); const id = b.closest("[data-track]").dataset.track, s = saved.get(id), r = byId.get(d.swap), had = saved.get(d.swap);
     if (s && r && storeSaved(d.swap, { ...(had || s), note: bothNotes(had?.note || "", s.note), row: Object.fromEntries(KEEP.map((k) => [k, r[k]])) })) {
@@ -686,7 +752,7 @@ $("statuses").addEventListener("change", () => { changeMe({ statuses: [...$("sta
 $("homestate").addEventListener("change", (e) => { changeMe({ state: e.target.value }); toast(e.target.value ? stateName(e.target.value) + " jobs will come first" : "Showing jobs from anywhere"); });
 function track(e) {
   const id = e.target.closest("[data-track]")?.dataset.track; if (!saved.has(id)) return;
-  const field = e.target.tagName === "SELECT" ? "stage" : "note";
+  const field = e.target.tagName === "SELECT" ? "stage" : e.target.tagName === "INPUT" ? "value" : "note";
   if (field === "note") { grow(e.target); if (!base0.has(id)) base0.set(id, saved.get(id).note); }
   if (pending && (pending.id !== id || pending.field !== field)) flush();
   pending = { id, field, value: e.target.value }; clearTimeout(noteT);
@@ -696,7 +762,7 @@ $("p-saved").addEventListener("input", track); $("p-saved").addEventListener("ch
 $("narrow").addEventListener("click", () => { const on = $("filters").classList.toggle("show"); $("narrow").setAttribute("aria-expanded", on); drawFind(); });
 $("skip").addEventListener("click", (e) => { e.preventDefault(); $("main-top").focus(); });
 $("csv").addEventListener("change", () => { const file = $("csv").files[0]; if (file) loadFile(file); });
-addEventListener("claude:export", (e) => e.detail.setRows("#list", result.map((r) => ({ Title: r.title, Buyer: buyer(r), Where: place(r), "Who can bid": r.asideG === "open" ? "Any business" : lowerGroup(r.asideG), Due: r.due, Summary: r.blurb, "Baseline skills": r.skills.join(", "), Saved: saved.get(r.id)?.stage || "" }))));
+addEventListener("claude:export", (e) => e.detail.setRows("#list", result.map((r) => ({ Title: r.title, Buyer: buyer(r), Where: place(r), "Who can bid": r.asideG === "open" ? "Any business" : lowerGroup(r.asideG), Due: r.due, Summary: r.blurb, "Baseline skills": r.skills.join(", "), "Security clearance": clrName(r.clr) || "None mentioned", Saved: saved.get(r.id)?.stage || "" }))));
 
 // On GitHub Pages, the credit links to the code.
 const gh = location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i), repo = location.pathname.split("/")[1];
