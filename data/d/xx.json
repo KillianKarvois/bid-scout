@@ -1,0 +1,590 @@
+{
+ "sample-1": {
+  "title": "Spend data analytics dashboard",
+  "desc": "The contractor shall design, develop and host a web-based dashboard integrating purchase card and contract obligation data. Automated weekly refresh and end user training for 40 personnel are required. Hosting shall be in a FedRAMP authorized environment.",
+  "ai": {
+   "summary": "The agency wants an online dashboard that pulls its credit card and contract spending into one place, updates itself weekly, and comes with training for 40 staff.",
+   "skills": [
+    "Building data dashboards",
+    "Cleaning and joining data",
+    "Cloud hosting",
+    "Training users"
+   ],
+   "musts": [
+    "Hosting in a FedRAMP-authorized cloud"
+   ],
+   "level": "experienced",
+   "tip": "Work out which approved cloud provider you would host with, because that affects your price."
+  }
+ },
+ "sample-2": {
+  "title": "Penetration testing and vulnerability assessment",
+  "desc": "Annual penetration testing of twelve externally facing information systems. Testers shall hold a current OSCP or equivalent certification. Deliverables include a remediation report for each system.",
+  "ai": {
+   "summary": "The agency wants ethical hackers to test 12 public-facing systems each year and explain how to fix what they find.",
+   "skills": [
+    "Penetration testing",
+    "Web application security",
+    "Security report writing",
+    "Explaining fixes to IT teams"
+   ],
+   "musts": [
+    "OSCP or an equivalent certification",
+    "8(a) program membership"
+   ],
+   "level": "specialist",
+   "tip": "Confirm that your testers' certifications are current before you quote."
+  }
+ },
+ "sample-3": {
+  "title": "Service desk support, regional offices",
+  "desc": "Tier 1 and Tier 2 service desk support for approximately 12,000 users, 0700 to 1900 local time. Transition-in period of 60 days. Contractor personnel require a favorable background investigation.",
+  "ai": {
+   "summary": "The agency needs a team to answer calls and fix everyday computer problems for about 12,000 employees, 12 hours a day.",
+   "skills": [
+    "Running a help desk",
+    "Troubleshooting computers and accounts",
+    "Hiring and scheduling staff",
+    "Tracking tickets and response times"
+   ],
+   "musts": [
+    "Background checks for all staff"
+   ],
+   "level": "experienced",
+   "tip": "Check that you can staff up and take over within 60 days."
+  }
+ },
+ "sample-4": {
+  "title": "Market research support for program offices",
+  "desc": "Contractor shall provide acquisition support to include market research, requirements development, acquisition planning and contract file preparation. Hybrid work schedule is authorized.",
+  "ai": {
+   "summary": "Several offices need help researching suppliers, writing down what they need, and preparing purchase paperwork. Some of the work can be remote.",
+   "skills": [
+    "Market research",
+    "Federal buying rules",
+    "Writing requirements",
+    "Organizing contract files"
+   ],
+   "musts": [
+    "Small business status"
+   ],
+   "level": "experienced",
+   "tip": "Line up one example of similar paperwork you've handled, since past work is usually scored."
+  }
+ },
+ "sample-5": {
+  "title": "Interpreter services, multiple languages",
+  "desc": "On-call consecutive interpretation in no fewer than eight languages for meetings and training events. Requests may be received with 48 hours notice.",
+  "ai": {
+   "summary": "The department needs interpreters in at least eight languages who can be booked for meetings and trainings with two days' notice.",
+   "skills": [
+    "Professional interpreting",
+    "Recruiting freelance linguists",
+    "Booking and scheduling",
+    "Quality checks on language work"
+   ],
+   "musts": [
+    "Coverage of at least eight languages"
+   ],
+   "level": "experienced",
+   "tip": "List which languages you can cover today and where you'd need a partner."
+  }
+ },
+ "sample-6": {
+  "title": "Public health campaign support",
+  "desc": "The agency anticipates a requirement for strategic communications, including message testing, creative development and digital dissemination for public health campaigns.",
+  "ai": {
+   "summary": "The agency plans to hire a firm to create and test public health messages and share them online. It isn't taking bids yet.",
+   "skills": [
+    "Running public campaigns",
+    "Writing for the public",
+    "Audience testing",
+    "Social media advertising"
+   ],
+   "musts": [],
+   "level": "experienced",
+   "tip": "Ask to be added to the interested vendors list so you hear when bidding opens."
+  }
+ },
+ "sample-7": {
+  "title": "Wildfire spread modeling research",
+  "desc": "Research into computationally efficient wildland fire spread models capable of execution on field laptops. Proposals shall describe validation against historical fire perimeters.",
+  "ai": {
+   "summary": "Researchers are wanted to build faster wildfire prediction models that firefighters can run on a laptop in the field.",
+   "skills": [
+    "Fire or weather science",
+    "Computer modeling",
+    "Testing models against real data",
+    "Scientific writing"
+   ],
+   "musts": [],
+   "level": "specialist",
+   "tip": "Find out which past fire records you could use to prove your model works."
+  }
+ },
+ "sample-8": {
+  "title": "Low-cost drone detection sensing",
+  "desc": "Anticipated research effort in low-cost sensing modalities for detection and tracking of small unmanned aircraft. White papers may be requested.",
+  "ai": {
+   "summary": "The Army plans to fund research into cheap sensors that can spot and follow small drones. It is still in planning.",
+   "skills": [
+    "Sensor engineering",
+    "Signal processing",
+    "Prototype building",
+    "Research proposals"
+   ],
+   "musts": [],
+   "level": "specialist",
+   "tip": "Start a two-page idea paper now, since the Army may ask for one first."
+  }
+ },
+ "sample-9": {
+  "title": "Underwater vehicle battery research",
+  "desc": "Open announcement for research in high energy density batteries for unmanned underwater vehicles. White papers are accepted on a rolling basis.",
+  "ai": {
+   "summary": "The Navy is collecting ideas for longer-lasting batteries for underwater drones and accepts short papers all year.",
+   "skills": [
+    "Battery chemistry",
+    "Lab testing",
+    "Marine engineering",
+    "Research proposals"
+   ],
+   "musts": [],
+   "level": "specialist",
+   "tip": "Read the full announcement for the paper format before you write anything."
+  }
+ },
+ "sample-10": {
+  "title": "Structural inspection of park bridges",
+  "desc": "Inspection and load rating of 85 vehicular bridges in accordance with National Bridge Inspection Standards. A report shall be submitted for each structure.",
+  "ai": {
+   "summary": "The Park Service needs 85 road bridges inspected, checked for how much weight they can hold, and written up one by one.",
+   "skills": [
+    "Bridge inspection",
+    "Structural engineering",
+    "Load calculations",
+    "Inspection reports"
+   ],
+   "musts": [
+    "Work to National Bridge Inspection Standards"
+   ],
+   "level": "specialist",
+   "tip": "Check that your lead inspector meets the national standard's requirements."
+  }
+ },
+ "sample-11": {
+  "title": "Aerial survey and mapping",
+  "desc": "Aerial lidar acquisition over approximately 200,000 acres with delivery of classified point cloud and bare earth elevation model.",
+  "ai": {
+   "summary": "The Forest Service wants about 200,000 acres scanned from the air and turned into detailed ground maps.",
+   "skills": [
+    "Aerial laser scanning",
+    "Mapping software",
+    "Flight planning",
+    "Checking map accuracy"
+   ],
+   "musts": [
+    "Small business status"
+   ],
+   "level": "specialist",
+   "tip": "Price the flights early, because weather windows drive the cost."
+  }
+ },
+ "sample-12": {
+  "title": "Design services, hospital renovation",
+  "desc": "Architect-engineer services for renovation of two occupied inpatient floors. Selection will be based on qualifications in accordance with the Brooks Act.",
+  "ai": {
+   "summary": "The VA plans to hire architects and engineers to redesign two hospital floors while patients stay in the building.",
+   "skills": [
+    "Healthcare architecture",
+    "Mechanical and electrical design",
+    "Phasing work in busy buildings",
+    "Cost estimating"
+   ],
+   "musts": [
+    "Service-disabled veteran-owned status"
+   ],
+   "level": "specialist",
+   "tip": "Get your qualifications package ready, because the choice is made on experience before price."
+  }
+ },
+ "sample-13": {
+  "title": "Roof replacement, Building 214",
+  "desc": "Remove and replace approximately 18,000 square feet of membrane roofing to include insulation and flashing. A site visit is scheduled. Bid bond required.",
+  "ai": {
+   "summary": "The Army needs an 18,000 square foot flat roof torn off and replaced, including new insulation and edging.",
+   "skills": [
+    "Commercial roofing",
+    "Job site safety",
+    "Measuring and estimating",
+    "Managing a crew"
+   ],
+   "musts": [
+    "A bid bond",
+    "8(a) program membership"
+   ],
+   "level": "experienced",
+   "tip": "Go to the site visit, because it's your one chance to see hidden problems."
+  }
+ },
+ "sample-14": {
+  "title": "Visitor center HVAC repair",
+  "desc": "Repair of three rooftop units and replacement of thermostatic controls. Work shall be complete before the spring visitor season.",
+  "ai": {
+   "summary": "A park visitor center needs three rooftop heating and cooling units fixed and new controls put in before spring.",
+   "skills": [
+    "Commercial HVAC repair",
+    "Installing controls",
+    "Working at height",
+    "Scheduling around visitors"
+   ],
+   "musts": [
+    "Small business status"
+   ],
+   "level": "starter",
+   "tip": "Factor in travel and lodging, since the site is remote."
+  }
+ },
+ "sample-15": {
+  "title": "Child development center construction",
+  "desc": "New construction of a 24,000 square foot child development center to include playgrounds and parking. Performance and payment bonds are required.",
+  "ai": {
+   "summary": "The Air Force wants a new 24,000 square foot childcare center built, with playgrounds and a parking lot.",
+   "skills": [
+    "Managing large building projects",
+    "Hiring subcontractors",
+    "Construction safety",
+    "Reading building plans"
+   ],
+   "musts": [
+    "Performance and payment bonds",
+    "HUBZone certification"
+   ],
+   "level": "specialist",
+   "tip": "Talk to a bonding company now to find out the largest job you can cover."
+  }
+ },
+ "sample-16": {
+  "title": "Janitorial services, federal courthouse",
+  "desc": "Daily janitorial services for a 90,000 square foot facility, including floor care and window cleaning. Personnel shall pass a background check.",
+  "ai": {
+   "summary": "A courthouse needs daily cleaning for 90,000 square feet, including floors and windows.",
+   "skills": [
+    "Commercial cleaning",
+    "Floor care",
+    "Managing a cleaning crew",
+    "Quality checks"
+   ],
+   "musts": [
+    "Background checks for staff",
+    "Small business status"
+   ],
+   "level": "starter",
+   "tip": "Walk the building if a visit is offered, then price by hours needed."
+  }
+ },
+ "sample-17": {
+  "title": "Grounds maintenance, national cemetery",
+  "desc": "Mowing, edging, headstone alignment and seasonal planting at a national cemetery. Work shall stop during committal services.",
+  "ai": {
+   "summary": "A national cemetery needs mowing, edging, planting and headstone straightening, with work pausing during funerals.",
+   "skills": [
+    "Large-scale mowing",
+    "Turf and plant care",
+    "Careful work around monuments",
+    "Crew scheduling"
+   ],
+   "musts": [
+    "Service-disabled veteran-owned status"
+   ],
+   "level": "starter",
+   "tip": "Read the appearance standards closely, because cemeteries inspect often."
+  }
+ },
+ "sample-18": {
+  "title": "Armed guard services, regional offices",
+  "desc": "Armed protective security officer services at six facilities, including operation of screening equipment. Officers shall meet state licensing requirements.",
+  "ai": {
+   "summary": "Six government offices need armed guards who can also run the metal detectors and X-ray machines at the door.",
+   "skills": [
+    "Armed security",
+    "Screening visitors",
+    "Officer training",
+    "Filling shifts around the clock"
+   ],
+   "musts": [
+    "State security licenses for officers"
+   ],
+   "level": "experienced",
+   "tip": "Confirm your company license covers armed work in Colorado."
+  }
+ },
+ "sample-19": {
+  "title": "Marine diesel generator overhaul",
+  "desc": "Overhaul of two marine diesel generators aboard a 210-foot cutter. Contractor shall furnish parts and factory-trained technicians. Dockside testing is required.",
+  "ai": {
+   "summary": "The Coast Guard needs two diesel generators on a ship taken apart, rebuilt and tested at the dock.",
+   "skills": [
+    "Marine diesel repair",
+    "Working aboard ships",
+    "Sourcing engine parts",
+    "Load testing"
+   ],
+   "musts": [
+    "Factory-trained technicians",
+    "Small business status"
+   ],
+   "level": "experienced",
+   "tip": "Call the engine maker about parts lead times before you promise a date."
+  }
+ },
+ "sample-20": {
+  "title": "MRI maintenance and support",
+  "desc": "Full-service maintenance for two MRI systems, including parts, software updates and four-hour onsite response.",
+  "ai": {
+   "summary": "A VA hospital needs its two MRI machines kept running, with a technician on site within four hours when one breaks.",
+   "skills": [
+    "MRI repair",
+    "Medical equipment safety",
+    "Fast on-site response",
+    "Stocking spare parts"
+   ],
+   "musts": [
+    "On-site response within four hours"
+   ],
+   "level": "specialist",
+   "tip": "Check whether you can get the maker's service software and parts."
+  }
+ },
+ "sample-21": {
+  "title": "Digital badge and door access system",
+  "desc": "Anticipated replacement of badge readers and physical access control software in eleven buildings.",
+  "ai": {
+   "summary": "The agency plans to replace the badge readers and door-lock software in 11 buildings. Bidding hasn't opened.",
+   "skills": [
+    "Installing access control",
+    "Low-voltage wiring",
+    "System setup and testing",
+    "Working in occupied buildings"
+   ],
+   "musts": [],
+   "level": "experienced",
+   "tip": "Look for the draft requirements when they post, and send questions early."
+  }
+ },
+ "sample-22": {
+  "title": "Nurse staffing, primary care clinics",
+  "desc": "Registered nurse coverage for three primary care clinics during evening hours. Nurses shall hold an active, unrestricted license.",
+  "ai": {
+   "summary": "Three VA clinics need registered nurses to cover evening shifts.",
+   "skills": [
+    "Recruiting nurses",
+    "Checking licenses",
+    "Shift scheduling",
+    "Healthcare payroll"
+   ],
+   "musts": [
+    "Active nursing licenses",
+    "Service-disabled veteran-owned status"
+   ],
+   "level": "experienced",
+   "tip": "Make sure you have nurses ready to name, as clinics often want résumés with the bid."
+  }
+ },
+ "sample-23": {
+  "title": "Mobile health screening units",
+  "desc": "The agency seeks capability statements from firms able to staff and operate mobile health screening units in rural communities.",
+  "ai": {
+   "summary": "The agency is asking which companies could run health screening vans in rural areas. This is a survey, not a request for bids.",
+   "skills": [
+    "Running mobile clinics",
+    "Hiring medical staff",
+    "Patient privacy",
+    "Community outreach"
+   ],
+   "musts": [],
+   "level": "experienced",
+   "tip": "Send a short capability statement. It's free and can shape the final contract."
+  }
+ },
+ "sample-24": {
+  "title": "Laboratory freezers, ultra-low temperature",
+  "desc": "Brand name or equal requirement for twelve ultra-low temperature freezers with remote monitoring. Delivery and installation included.",
+  "ai": {
+   "summary": "A research lab wants to buy 12 extra-cold freezers with remote alarms, delivered and set up.",
+   "skills": [
+    "Selling lab equipment",
+    "Matching specifications",
+    "Delivery and installation",
+    "Warranty support"
+   ],
+   "musts": [
+    "Brand named in the posting, or an equal"
+   ],
+   "level": "starter",
+   "tip": "If you're offering a different brand, show line by line how it matches."
+  }
+ },
+ "sample-25": {
+  "title": "Leadership training for new supervisors",
+  "desc": "Virtual and in-person instruction for approximately 600 new supervisors annually, with follow-up coaching. Course materials shall be Section 508 compliant.",
+  "ai": {
+   "summary": "The agency wants courses and coaching for about 600 first-time managers a year, both online and in person.",
+   "skills": [
+    "Teaching leadership",
+    "Course design",
+    "Coaching",
+    "Running online classes"
+   ],
+   "musts": [
+    "Materials accessible to people with disabilities",
+    "Women-owned small business status"
+   ],
+   "level": "starter",
+   "tip": "Prepare a sample lesson, since buyers often ask to see one."
+  }
+ },
+ "sample-26": {
+  "title": "Technical writing and training materials",
+  "desc": "Development of training manuals, quick reference guides and short instructional videos for laboratory personnel.",
+  "ai": {
+   "summary": "A NASA lab needs easy-to-follow manuals, one-page guides and short how-to videos for its staff.",
+   "skills": [
+    "Technical writing",
+    "Making short videos",
+    "Interviewing experts",
+    "Page layout"
+   ],
+   "musts": [
+    "Small business status"
+   ],
+   "level": "starter",
+   "tip": "Pull together two or three writing samples on technical subjects."
+  }
+ },
+ "sample-27": {
+  "title": "Drone maintenance training",
+  "desc": "Seeking sources capable of training maintenance personnel on small unmanned aircraft systems.",
+  "ai": {
+   "summary": "The Coast Guard is looking for companies that could teach its crews to maintain small drones. No bids yet.",
+   "skills": [
+    "Drone repair",
+    "Hands-on teaching",
+    "Course design",
+    "Safety procedures"
+   ],
+   "musts": [],
+   "level": "starter",
+   "tip": "Reply with who you've trained before and on which drones."
+  }
+ },
+ "sample-28": {
+  "title": "Freight for relief supplies",
+  "desc": "On-call truckload transportation of relief supplies with 24-hour response during declared disasters. Carriers shall maintain active operating authority.",
+  "ai": {
+   "summary": "FEMA needs trucking companies ready to haul emergency supplies within 24 hours of a disaster.",
+   "skills": [
+    "Long-haul trucking",
+    "Dispatching around the clock",
+    "Tracking shipments",
+    "Working with other carriers"
+   ],
+   "musts": [
+    "Active federal operating authority",
+    "24-hour response"
+   ],
+   "level": "experienced",
+   "tip": "Decide how many trucks you can truly promise on short notice."
+  }
+ },
+ "sample-29": {
+  "title": "Charter flights to remote field sites",
+  "desc": "Fixed-wing charter services to remote sites, May through September. Operators shall hold a Part 135 certificate.",
+  "ai": {
+   "summary": "Park staff need small-plane flights to remote Alaska sites from May to September.",
+   "skills": [
+    "Charter flying",
+    "Remote airstrip operations",
+    "Flight scheduling",
+    "Aviation safety"
+   ],
+   "musts": [
+    "FAA Part 135 certificate"
+   ],
+   "level": "specialist",
+   "tip": "Check your aircraft meet the department's own aviation inspection rules."
+  }
+ },
+ "sample-30": {
+  "title": "Vehicle lease, field inspectors",
+  "desc": "Twelve-month lease of 20 four-wheel-drive vehicles, including maintenance and roadside assistance.",
+  "ai": {
+   "summary": "The agency wants to lease 20 four-wheel-drive vehicles for a year, with upkeep and roadside help included.",
+   "skills": [
+    "Leasing vehicles",
+    "Fleet maintenance",
+    "Roadside assistance",
+    "Quoting prices"
+   ],
+   "musts": [
+    "Small business status"
+   ],
+   "level": "starter",
+   "tip": "Confirm you can have all 20 vehicles ready on the start date."
+  }
+ },
+ "sample-31": {
+  "title": "Hydraulic pump, aircraft",
+  "desc": "NSN procurement of 45 each hydraulic pumps. Approved sources only. First article testing may be waived for previously approved suppliers.",
+  "ai": {
+   "summary": "The military wants 45 hydraulic pumps for aircraft, and only from suppliers it has already approved.",
+   "skills": [
+    "Aircraft parts supply",
+    "Quality paperwork",
+    "Military packaging",
+    "Exact specifications"
+   ],
+   "musts": [
+    "Approved-source status for this part"
+   ],
+   "level": "specialist",
+   "tip": "If you aren't approved for this part yet, start that process and skip this round."
+  }
+ },
+ "sample-32": {
+  "title": "Office furniture, regional headquarters",
+  "desc": "Workstations, seating and installation for 140 personnel, including removal and disposal of existing furniture.",
+  "ai": {
+   "summary": "An office of 140 people needs new desks and chairs installed and the old furniture taken away.",
+   "skills": [
+    "Office furniture sales",
+    "Space planning",
+    "Furniture installation",
+    "Hauling and disposal"
+   ],
+   "musts": [
+    "Small business status"
+   ],
+   "level": "starter",
+   "tip": "Ask whether the work must happen on nights or weekends."
+  }
+ },
+ "sample-33": {
+  "title": "Shelf-stable emergency meals",
+  "desc": "Shelf-stable meals for pre-positioned emergency stock. Minimum 24-month shelf life at delivery. Delivery to four regional warehouses.",
+  "ai": {
+   "summary": "FEMA wants long-lasting packaged meals to store in four warehouses for emergencies.",
+   "skills": [
+    "Packaged food supply",
+    "Food safety",
+    "Bulk shipping",
+    "Shelf-life testing"
+   ],
+   "musts": [
+    "At least 24 months of shelf life at delivery"
+   ],
+   "level": "experienced",
+   "tip": "Get shelf-life test results from your producer before you quote."
+  }
+ }
+}

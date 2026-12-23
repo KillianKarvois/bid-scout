@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bid Scout</title>
+<meta name="claude:search" content="Bid Scout is a website for finding open US federal contracts from SAM.gov. People type what they do in everyday words, tap an illustrated kind of work, or answer four questions. Every posting has a plain-English summary and the baseline skills to have before applying, which they can tick off. It has a sky-blue poster look with small flat illustrations. Also: government bid finder, solicitation search, contract opportunities site.">
+<meta name="description" content="Find open federal contracts that fit what you do. Every posting is explained in plain English, with the skills to have before you apply.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400..900&display=swap">
+<style>
+/* A public-works poster: one big sky, flat pictures, Public Sans (the US government's own typeface). */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1826);--ink:light-dark(#0b2340,#eef4fa);--dim:light-dark(#4b5f77,#a9bbcd);--line:light-dark(#d5dfe9,#2a3e54);--soft:light-dark(#eaf3f9,#17293d);--sky:light-dark(#9bd6f0,#12395a);--blue:light-dark(#0f4fa8,#8cc4ff);--onblue:light-dark(#fff,#0c1826);--red:light-dark(#c2331f,#ff8d7a);--sun:light-dark(#ffe59a,#453709);--ok:light-dark(#1c6b3c,#8fdba9);--navy:light-dark(#0b2340,#071220)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:1.0625rem/1.55 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+main{flex:1;width:100%}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}ul,ol{padding:0;list-style:none}
+h1{font-size:clamp(2rem,5.4vw,3.25rem);line-height:1.08;font-weight:850;letter-spacing:-.025em;text-wrap:balance;overflow-wrap:break-word}
+h2{font-size:clamp(1.5rem,3.2vw,2rem);line-height:1.18;font-weight:800;letter-spacing:-.015em;text-wrap:balance}
+a{color:var(--blue)}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.wrap{max-width:1160px;margin-inline:auto;padding-inline:max(4vw,16px)}.narrow>*{max-width:760px}
+.dim{color:var(--dim)}.small{font-size:.9375rem}.block{display:block;margin-top:.5rem}[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 20px;border-radius:10px;border:2px solid var(--blue);background:var(--bg);color:var(--blue);font-weight:700;text-decoration:none;text-align:center}
+.btn.main{background:var(--blue);color:var(--onblue)}.btn:hover{text-decoration:underline;text-underline-offset:3px}
+.link{border:0;background:none;padding:10px 0;min-height:44px;min-width:44px;color:var(--blue);font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px}
+input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;min-height:48px;padding:10px 14px;border:2px solid light-dark(#7389a0,#6b8299);border-radius:10px;background:var(--bg);font-size:1.0625rem}
+::placeholder{color:var(--dim);opacity:1}
+::file-selector-button{font:inherit;font-weight:700;color:var(--blue);background:var(--bg);border:2px solid var(--blue);border-radius:10px;padding:10px 18px;margin-right:14px;cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}h1:focus,main:focus{outline:0}
+.section{padding-block:clamp(2.2rem,6vw,4rem)}.band{background:var(--soft)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header.site{background:var(--sky)}
+header.site .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;padding-block:10px}
+.logo{display:flex;align-items:center;gap:10px;font-size:1.375rem;font-weight:850;letter-spacing:-.02em;color:var(--ink);text-decoration:none;min-height:44px}
+header nav{display:flex;flex-wrap:wrap;gap:0 clamp(14px,3vw,28px)}
+header nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:650;padding:10px 0;border-bottom:3px solid transparent;white-space:nowrap}
+header nav a:hover,header nav a[aria-current]{border-color:var(--ink)}
+.example{background:#0b2340;color:#fff;font-size:.9375rem}.example .wrap{padding-block:8px}.example a{color:#fff}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:var(--bg);padding:10px;z-index:9}
+
+.ask{background:var(--sky);padding-block:clamp(20px,4vw,44px) clamp(28px,4vw,48px)}.ask.tall{min-height:72vh}
+.ask .link{color:var(--ink)}
+.lead{font-size:clamp(1.0625rem,2vw,1.25rem);margin-top:10px;max-width:56ch}
+form.search{display:flex;gap:8px;margin-top:22px;max-width:820px;background:var(--bg);padding:8px;border-radius:16px}
+form.search input:not([type=file]){border:0;min-height:52px;font-size:clamp(1.0625rem,2vw,1.25rem);background:none}
+form.search .btn{flex:none;padding-inline:clamp(16px,3vw,30px)}
+.tries{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:8px;align-items:baseline;font-size:1rem}
+.town{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:24px}
+.town button{display:flex;flex-direction:column;border:0;padding:0;background:var(--bg);color:var(--ink);border-radius:14px;overflow:hidden;text-align:left;transition:transform .15s}
+.town button:hover{transform:translateY(-3px)}.town svg{display:block;width:calc(100% + 1px);height:auto;aspect-ratio:4/3}
+.town span{display:block;padding:9px 11px 11px;font-weight:700;font-size:.9375rem;line-height:1.25}.town small{display:block;font-weight:500;color:var(--dim);font-size:.875rem;margin-top:2px}
+@media(max-width:900px){.town{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.town{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.town span{padding:7px 8px 9px;font-size:.84rem}.town small{font-size:.8125rem}header nav{width:100%;justify-content:space-between;gap:0 10px}header nav a{font-size:.9375rem}header.site .wrap{padding-block:6px 4px}.tries .link:last-child{display:none}}
+
+/* A posting in a list */
+.job{padding-block:20px 12px;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px}
+.job:first-child{border-top:0}.job>*{grid-column:1/-1}
+.job .what{grid-column:1;grid-row:1}.job .left{grid-column:2;grid-row:1}
+.job h2,.kept h2{font-size:clamp(1.19rem,2.2vw,1.375rem);line-height:1.25;font-weight:750;letter-spacing:-.01em}
+.job h2 a,.kept h2 a{color:var(--ink);text-decoration:none;display:inline-block;padding-block:4px}.job h2 a:hover,.kept h2 a:hover{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.meta{color:var(--dim);font-size:1rem;line-height:1.45}.meta span:not(:last-child)::after{content:"\a0· "}
+.verdict{font-weight:650}.verdict.yes{color:var(--ok)}.verdict.no{color:var(--red)}.verdict.maybe{color:var(--ink)}
+.left{text-align:right;font-weight:800;font-size:1.25rem;line-height:1.2;white-space:nowrap}.left small{display:block;font-weight:500;font-size:.9375rem;color:var(--dim)}.soon{color:var(--red)}
+.gist{max-width:74ch;margin-top:4px}.gist.raw{color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.has{font-size:.9375rem;margin-top:4px}.chip{background:var(--soft);border-radius:99px;padding:2px 11px;margin:2px 5px 2px 0;display:inline-block;max-width:100%;line-height:1.5;overflow-wrap:anywhere}
+.chip.have{background:var(--blue);color:var(--onblue);font-weight:600}.tally{font-weight:650;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:0 24px}
+@media(max-width:560px){.job{grid-template-columns:minmax(0,1fr)}.job .left,.kept .left{grid-column:1;grid-row:1;text-align:left;font-size:1.0625rem}.job .left small,.kept .left small{display:inline;margin-left:8px}.job .what{grid-row:2}}
+.heard{padding-top:20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 28px}#heard{flex:1 1 420px}.heard h1{font-size:clamp(1.6rem,3.6vw,2.25rem)}#heard p{margin-top:4px}
+#heard .link{padding-block:8px}.where{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.where select{width:auto}
+#sortby label{display:flex;align-items:center;gap:10px;white-space:nowrap;font-weight:650;font-size:.9375rem}#sortby select{width:auto;font-weight:400;min-height:44px;padding-block:6px;font-size:1rem}
+.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;padding-block:18px 22px;border-bottom:1px solid var(--line)}
+.filters label{font-size:.9375rem;font-weight:650}.filters select{margin-top:4px;font-weight:400;min-height:46px;padding:8px 10px;font-size:1rem;text-overflow:ellipsis}
+.filters select.on{border-color:var(--blue);background:var(--soft);font-weight:650}
+#narrow{display:none}.clear{padding-top:8px}.morebtn{padding-block:20px 40px}
+@media(max-width:700px){#narrow{display:inline-flex;margin-top:14px;width:100%}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters:not(.show){display:none}}
+.empty{display:flex;flex-wrap:wrap;gap:20px 32px;align-items:center;padding-block:24px 56px}.empty p{margin-bottom:16px;max-width:52ch}.drop{display:flex;flex-wrap:wrap;gap:8px}.spot{width:200px;border-radius:14px;overflow:hidden}.spot svg{display:block;width:100%}
+.bars{display:grid;gap:4px;margin-top:18px}.bars button{border:0;background:none;padding:8px 0;text-align:left;display:grid;gap:6px}.bars button>span{display:flex;justify-content:space-between;gap:16px;font-weight:650}.bars i{height:12px;border-radius:6px;background:var(--blue)}.bars button:hover span span:first-child{text-decoration:underline;text-underline-offset:3px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;border:1px solid #ffffff40;padding:8px 18px;border-radius:12px;font-weight:600;z-index:20;width:max-content;max-width:92vw;display:flex;align-items:center;gap:18px;min-height:52px}#toast button{border:0;background:none;color:#9bd6f0;font-weight:800;text-decoration:underline;min-height:44px;min-width:44px}
+#list,#p-job>.wrap{padding-bottom:40px}#p-find:has(.empty) #sortby{display:none}.defs{display:grid;gap:10px;padding-bottom:18px;max-width:68ch}
+</style>
+</head>
+<body>
+<a class="skip" href="#main-top" id="skip">Skip to content</a>
+<header class="site"><div class="wrap">
+  <a class="logo" href="#home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="#0f4fa8"/><path d="M17 5l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#fff"/><path d="M17 5l3 9-3 3z" fill="#e4553f"/></svg>Bid Scout</a>
+  <nav aria-label="Main"><a href="#find">Find work</a><a href="#saved">Saved<span id="ns"></span></a><a href="#skills">My skills</a><a href="#start">New to this?</a></nav>
+</div></header>
+<div class="example" id="example" hidden><div class="wrap">These postings are made up, so you can try the site. <a href="#tools">Load real ones</a></div></div>
+
+<main id="main-top" tabindex="-1">
+<section id="p-home">
+  <div class="ask"><div class="wrap">
+    <h1 tabindex="-1">What kind of work do you do?</h1>
+    <p class="lead">Tell us in your own words. We'll show you the open government contracts that fit, explained in plain English.</p>
+    <form class="search" role="search"><input type="search" id="q-home" aria-label="Describe your work, a place or an agency" placeholder="Roofing in Ohio" autocomplete="off" enterkeyhint="search"><button class="btn main">Search</button></form>
+    <div class="tries"><span>Try</span><button type="button" class="link" data-try="boat repair in Virginia">boat repair in Virginia</button><button type="button" class="link" data-try="VA nurses">VA nurses</button><button type="button" class="link" data-try="trucking">trucking</button></div>
+    <div class="town" id="town" role="group" aria-label="Kinds of work"></div>
+  </div></div>
+  <div id="homeMore"></div>
+</section>
+
+<section id="p-find" hidden>
+  <div class="ask" style="padding-block:14px 22px"><div class="wrap"><form class="search" role="search" style="margin-top:0"><input type="search" id="q-find" aria-label="Describe your work, a place or an agency" placeholder="Search again" autocomplete="off" enterkeyhint="search"><button class="btn main">Search</button></form></div></div>
+  <div class="wrap"><div class="heard"><div id="heard"></div><div id="sortby"></div></div><p class="sr" id="live" role="status"></p><button type="button" class="btn" id="narrow" aria-expanded="false" aria-controls="filters">Filter these</button><div class="filters" id="filters"></div><div id="list"></div></div>
+</section>
+
+<style>
+.steps4{display:flex;gap:6px;max-width:320px;margin-bottom:16px}.steps4 i{flex:1;height:8px;border-radius:4px;background:light-dark(#ffffff90,#ffffff30)}.steps4 .on{background:var(--ink)}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;margin-top:24px}.picks.state{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.picks button{background:var(--bg);border:0;border-radius:12px;padding:13px 16px;min-height:64px;text-align:left;font-weight:700;line-height:1.3}.picks button:hover{box-shadow:0 0 0 3px var(--blue)}.picks small{display:block;font-weight:500;color:var(--dim);font-size:.875rem;margin-top:2px}
+.after{margin-top:22px;display:flex;flex-wrap:wrap;gap:0 28px}
+
+/* One posting */
+.crumb{padding-block:10px 6px}.jobname{font-size:clamp(1.75rem,4.2vw,2.6rem);max-width:28em}.jobmeta{margin-top:8px;font-size:1.125rem}
+.page{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px 48px;padding-block:22px 40px;align-items:start}.sub{font-size:1.5rem;margin-top:40px}
+.read{background:var(--sun);border-radius:20px;padding:clamp(20px,3vw,32px)}.read.plain{background:var(--soft)}.read:not(.plain){color-scheme:light;color:#0b2340}.read h2{font-size:1.5rem}.read h3{font-size:1.19rem;font-weight:750;margin-top:26px}
+.gistline{font-size:clamp(1.19rem,2.2vw,1.375rem);line-height:1.45;margin-top:10px;overflow-wrap:break-word}.plain .gistline{font-size:1.0625rem}.fine{margin-top:22px}
+.sk{margin-top:8px}.sk li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid light-dark(#0b234030,#ffffff30);font-weight:650}.sk li:first-child{border-top:0}
+.sk button{flex:none;min-height:44px;padding:6px 16px;border-radius:99px;border:2px solid var(--ink);background:none;font-weight:650;font-size:1rem}.sk button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.must{margin-top:8px;display:grid;gap:6px}.must li{padding-left:22px;position:relative}.must li::before{content:"";position:absolute;left:2px;top:.6em;width:9px;height:9px;background:var(--red);border-radius:2px}
+.side{position:sticky;top:16px;display:grid;gap:12px}.side .left{text-align:left;font-size:2rem}.side .left small{font-size:1rem}
+.can{border:2px solid var(--line);border-radius:14px;padding:14px 16px;font-size:1rem}.can p{margin-top:6px}.can .btn{width:100%}.can.yes{border-color:var(--ok)}.can.yes b{color:var(--ok)}.can.no{border-color:var(--red)}.can.no b{color:var(--red)}
+.facts{margin-top:12px}.facts div{padding:10px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:2px 16px}.facts dt{color:var(--dim)}.facts dd{overflow-wrap:anywhere}
+.orig{margin-top:20px}.orig summary{display:inline-block;cursor:pointer}.orig p{max-width:70ch;overflow-wrap:anywhere}
+.flash{background:var(--soft);border-radius:12px;padding:12px 16px;margin-top:16px}
+@media(max-width:860px){.page{gap:0 12px;grid-template-columns:repeat(2,minmax(0,1fr));padding-top:14px}.page .body,.page .side{display:contents}.page .body>*,.page .side>:not(button){grid-column:1/-1}.page .side>*{order:-1;margin-bottom:12px}.page .side>.left{order:-2;margin-bottom:14px}.page .side>.left small{display:inline;margin-left:10px}.page .side>button{margin-bottom:18px}}
+@media(max-width:560px){.facts div{grid-template-columns:minmax(0,1fr)}.sk button{padding-inline:12px}}
+
+/* Saved */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.tabs button{min-height:44px;padding:6px 16px;border-radius:99px;border:2px solid var(--line);background:none;font-weight:600}.tabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--onblue)}
+.keep{margin-top:18px}.kept{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px) auto;gap:8px 24px;padding-block:16px;border-top:1px solid var(--line);align-items:start}
+.kept .what{grid-column:1/3;grid-row:1}.kept .left{grid-column:3;grid-row:1}.kept label{font-weight:650}.kept label:has(textarea){grid-column:1;grid-row:2}.kept label:has(select){grid-column:2;grid-row:2}.kept [data-remove]{grid-column:3;grid-row:2;justify-self:end;align-self:end}
+.kept select,.kept textarea{margin-top:4px;font-weight:400;min-height:46px;padding-block:9px;font-size:1rem;resize:vertical}.kept.over h2 a,.kept.over .left{color:var(--dim)}.mover{margin-top:28px;border-top:1px solid var(--line);padding-top:8px;max-width:640px}.mover summary{display:inline-block;cursor:pointer}.mover p{margin-block:8px 12px}@media(min-width:701px){.kept{grid-template-columns:minmax(0,1fr) 220px 170px}}
+@media(max-width:700px){.kept{grid-template-columns:minmax(0,1fr) auto}.kept .what{grid-column:1/-1;grid-row:2}.kept .left{grid-column:1/-1;grid-row:1;text-align:left;font-size:1.0625rem}.kept .left small{display:inline;margin-left:8px}.kept label:has(select){grid-column:1;grid-row:3}.kept [data-remove]{grid-column:2;grid-row:3}.kept label:has(textarea){grid-column:1/-1;grid-row:4}}
+</style>
+<section id="p-guide" hidden></section>
+<section id="p-job" hidden></section>
+<section id="p-saved" hidden></section>
+
+<style>
+.addskill{display:flex;gap:8px;margin-block:18px 14px}.big{display:flex;flex-wrap:wrap;gap:8px}.big .chip{font-size:1.0625rem;padding:2px 2px 2px 16px;margin:0;display:inline-flex;align-items:center;gap:2px}.big .chip button{flex:none;border:0;background:none;color:inherit;width:44px;height:44px;border-radius:50%;font-size:1.4rem;line-height:1}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 20px;margin-top:12px}.checks label{display:flex;gap:12px;align-items:center;min-height:44px}.checks input{width:22px;height:22px;accent-color:var(--blue);flex:none}
+</style>
+<section id="p-skills" hidden><div class="wrap section narrow">
+  <h1 tabindex="-1">What are you good at?</h1>
+  <p class="lead dim">Add skills here, or press “I have this” on any posting. We'll find postings that fit and show how many of the baseline skills you already have.</p>
+  <form class="addskill" id="addskill"><input id="newskill" aria-label="Add a skill" placeholder="Such as roofing" autocomplete="off" maxlength="200"><button class="btn main">Add</button></form>
+  <div class="big" id="myskills"></div>
+  <p id="fitline" style="margin-top:18px" role="status"></p>
+  <h2 style="margin-top:44px"><label for="mystate">Where do you work?</label></h2>
+  <p class="dim" style="margin:6px 0 10px">Jobs there will come first.</p>
+  <div id="homestate" style="max-width:320px"></div>
+  <h2 style="margin-top:44px">Is your business any of these?</h2>
+  <p class="dim" style="margin-top:6px">Some contracts are reserved for certain businesses. Tick what applies and we'll tell you which ones you can bid on. <a href="#start-set-asides">What these mean</a></p>
+  <div class="checks" id="statuses"></div>
+</div></section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px;margin-top:26px;counter-reset:s}.steps li{counter-increment:s}.steps li::before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--sky);font-weight:850;font-size:1.25rem;margin-bottom:12px}
+.steps h3,.faq summary{font-size:1.19rem;font-weight:750}
+.faq details{border-top:1px solid var(--line)}.faq summary{padding:16px 0;cursor:pointer}.faq p{padding-bottom:18px;max-width:68ch}
+</style>
+<section id="p-start" hidden><div class="ask"><div class="wrap"><h1 tabindex="-1">New to government contracts?</h1>
+  <p class="lead">The government buys almost everything, from lawn mowing to satellites, and a good share of it from small companies. Here's how it goes.</p></div></div>
+  <div class="wrap section" style="padding-top:clamp(1.6rem,4vw,2.6rem)">
+  <h2 class="sr">The four steps</h2><ol class="steps" style="margin-top:0">
+    <li><h3>Register for free</h3><p>Sign up your business at <a href="https://sam.gov/entity-registration" target="_blank" rel="noopener">SAM.gov</a>. It costs nothing, and you renew it every year. Allow at least ten business days for it to go through.</p></li>
+    <li><h3>Find a job that fits</h3><p><a href="#home">Search in your own words</a>, and check the baseline skills on a posting before you spend time on it.</p></li>
+    <li><h3>Read the full posting</h3><p>Open it on SAM.gov and read every attachment. Those hold the real rules, and they win if they differ from our summary.</p></li>
+    <li><h3>Send your bid on time</h3><p>Follow the instructions exactly and send it early. Late bids are rarely accepted.</p></li>
+  </ol>
+  <div class="faq" style="margin-top:48px;max-width:820px"><h2 style="margin-bottom:14px">Common questions</h2>
+    <details id="set-asides"><summary>Who can bid on reserved contracts?</summary>
+      <p>Some contracts are reserved for certain kinds of business. These are called set-asides. If you aren't that kind of business you can't win one yourself, but you can work for the company that does. Jobs open to any business have no such limit.</p>
+      <ul class="defs"><li><b>Small business:</b> under a size limit that depends on your industry. You state this when you register on SAM.gov.</li><li><b>Service-disabled veteran-owned:</b> at least 51% owned and run by veterans with a service-connected disability.</li><li><b>Women-owned:</b> at least 51% owned and run by women. Some contracts are only for women-owned firms that are also economically disadvantaged.</li><li><b>8(a):</b> a Small Business Administration (SBA) program for owners who are socially and economically disadvantaged.</li><li><b>HUBZone:</b> based in an area with few jobs, with at least 35% of employees living in one.</li><li><b>Native American-owned:</b> used mostly by the Indian Health Service and the Interior Department.</li></ul>
+      <p>Veteran-owned, women-owned, 8(a) and HUBZone contracts generally need a free certification from the SBA first. Start at <a href="https://certifications.sba.gov" target="_blank" rel="noopener">certifications.sba.gov</a>.</p></details>
+    <details><summary>What do “still planning” and “announcement” mean?</summary><p><b>Still planning:</b> the agency is asking questions or giving notice before it takes bids. Replying is free. It helps the agency learn that businesses like yours exist, and it can shape what they ask for.</p><p><b>Announcement:</b> news, such as an event for businesses, or a plan to buy from one named company. There's nothing to bid on.</p></details>
+    <details><summary>Who decides the baseline skills?</summary><p>An AI reads the text of each posting and lists what it thinks a business should already be able to do. It's a starting point, not a rule, and it can be wrong. It doesn't read the attachments. Where it hasn't read a posting yet, you'll see skills that are typical for that kind of work, and we say so.</p></details>
+    <details><summary>Can anyone bid?</summary><p>Most registered businesses can. Contracts generally can't go to federal employees or to businesses they own or control.</p></details>
+    <details><summary>Where can I get help from a person?</summary><p>APEX Accelerators help small businesses register and bid, and the help is free. SAM.gov links to them from its <a href="https://sam.gov/entity-registration" target="_blank" rel="noopener">registration page</a>. Be wary of anyone who charges you to register.</p></details>
+    <details><summary>How fresh are the postings?</summary><p>They come from SAM.gov's public daily file, so something posted today shows up here tomorrow. Always confirm the deadline on SAM.gov.</p></details>
+  </div>
+</div></section>
+
+<section id="p-tools" hidden><div class="wrap section narrow">
+  <h1 tabindex="-1">Load postings from SAM.gov</h1>
+  <p class="lead dim">Want to see the newest list yourself? You can open SAM.gov's own data file here.</p>
+  <ol style="margin-top:14px;padding-left:22px;list-style:decimal;display:grid;gap:8px"><li>On <a href="https://sam.gov/data-services/Contract%20Opportunities/datagov?privacy=Public" target="_blank" rel="noopener">SAM.gov's data page</a>, download ContractOpportunitiesFullCSV.csv. It's about 240 MB.</li><li>Choose the file below. It is read on your device and stays in this browser.</li></ol>
+  <p style="margin-top:20px"><label for="csv" style="font-weight:700;display:block;margin-bottom:8px">Your downloaded file</label><input type="file" id="csv" accept=".csv,text/csv" style="max-width:100%"></p>
+  <p id="loadmsg" role="status" style="margin-top:14px;font-weight:650"></p>
+</div></section>
+</main>
+
+<style>footer{background:var(--navy);color:#fff;font-size:.9375rem}footer :focus-visible{outline-color:#ffcf56}footer .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 48px;padding-block:34px}footer a{color:#fff}footer li a{display:inline-block;padding:10px 0}@media(max-width:560px){footer .wrap{grid-template-columns:minmax(0,1fr)}}</style>
+<footer><div class="wrap"><div><p style="font-weight:800;font-size:1.125rem" id="fresh">Loading postings…</p><p style="margin-top:8px;max-width:64ch;color:#c9d8e6">Postings come from SAM.gov's public daily file. Summaries and skills are written by AI and can be wrong, so read the full posting before you bid. This site isn't run by or connected to the government.</p><p style="margin-top:12px;font-weight:650">Made by Killian<span id="repo"></span></p></div>
+<ul><li><a href="#find">All postings</a></li><li><a href="#guide">Help me choose</a></li><li><a href="#start">New to this?</a></li><li><a href="#tools">Load a SAM.gov file</a></li></ul></div></footer>
+<div id="toast" role="status" hidden></div>
+<script src="search.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

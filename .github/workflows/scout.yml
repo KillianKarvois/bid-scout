@@ -1,0 +1,68 @@
+name: Bid Scout
+
+on:
+  workflow_dispatch:        # the "Run workflow" button
+  schedule:
+    - cron: "41 10 * * *"   # every day, about 5:41 AM Eastern in winter, 6:41 AM in summer
+  push:
+    branches: [main]        # also rebuild when you change the code
+    paths-ignore: ["**.md"] # but not for the README
+
+permissions:
+  contents: read
+  actions: write            # lets it keep its own schedule switched on
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: bid-scout          # never run two at once
+
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Find the live site's address
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Get today's postings and have the AI read the new ones
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+        run: node scout.mjs
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - name: Publish the site
+        id: deploy
+        uses: actions/deploy-pages@v5
+
+      - name: Open an issue with new matches
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -s digest.md ]; then
+            gh issue create \
+              --title "Bid Scout: new matches, $(TZ=America/New_York date '+%A, %b %d')" \
+              --body-file digest.md \
+              --assignee "$GITHUB_REPOSITORY_OWNER"
+          else
+            echo "No digest today."
+          fi
+
+      - name: Keep the daily schedule on
+        # GitHub pauses schedules after 60 days without a commit. Switching it on again resets that.
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/scout.yml/enable"
